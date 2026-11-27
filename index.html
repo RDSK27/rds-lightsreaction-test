@@ -438,11 +438,14 @@ if('serviceWorker' in navigator){
         <div id="btn-start-wrap" class="start-wrap">
           <button id="btn-start" class="start-btn" ontouchend="event.stopPropagation();" onclick="enterGame()">START</button>
         </div>
+        <div class="start-wrap" id="btn-multi-wrap">
+          <button id="btn-multi" class="start-btn" type="button" ontouchend="event.stopPropagation();" onclick="mpEnter()">Multi</button>
+        </div>
         <div class="start-wrap" id="btn-rank-wrap">
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v53</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v54</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2064,5 +2067,580 @@ window.fbLoad=async function(mode,stim,total){
 <div id="transition-overlay">
   <div id="transition-text">Ejercicio finalizado</div>
 </div>
+<!-- RDS MULTI (nucleo + adaptador; generado por _parches-inc/multi-aplicar.js) -->
+<script>
+/* ================= RDS MULTI · NUCLEO COMUN (v1, 2026-11-27) =================
+   Modo MULTI de la suite (varios moviles en un mismo ejercicio), comun a todas las apps. Bloque AUTONOMO: no depende del HTML,
+   las pantallas ni el Firebase de la app. Crea su propia capa a pantalla completa (#mpx), sus estilos y su conexion a Firestore
+   (import dinamico del SDK y app Firebase propia 'rds-multi' con la configuracion de la suite). Cada app solo define window.MPA (el
+   ADAPTADOR: que se ve y que es acierto/fallo en un turno) y llama a mpEnter() desde su boton MULTI.
+   Decidido por Roberto (24-27 nov): la sala la crea el ENTRENADOR. Dos modalidades:
+   - INDIVIDUAL: un deportista y varios moviles ("estaciones"); el turno salta de una estacion a otra al azar (nunca la misma dos veces
+     seguidas). Un fallo TERMINA. Resultado = MEDIA de los tiempos de reaccion de cada movil (el tiempo total real es informativo).
+   - GRUPOS: 2-4 equipos ROJO/AZUL/VERDE/BLANCO, un codigo por equipo (sala g+3 cifras, equipo = 4.a cifra), el turno salta a un
+     companero al azar. Carrera en TIEMPO REAL (reloj del servidor). Fallo = equipo ELIMINADO; si solo queda uno, gana.
+   No se guardan resultados. Pruebas sin Firebase: index.html?multi=local (varias pestanas; salas en localStorage).
+   ADAPTADOR window.MPA = {
+     id:'reaction', name:'Reaction',                       // id -> coleccion rooms_<id>
+     opts(kind) -> [{k, label, items:[[valor,texto],...], def}]   // filas de juego en Crear sala (kind 'ind' | 'grp')
+     total(cfg) -> numero de turnos                        // cfg = {k: valor} elegido
+     modeTxt(cfg) -> 'Normal · 15'   rules(cfg,kind) -> texto de reglas (opcional)
+     newSet(cfg, kind, ids) -> datos de la partida (iguales para todos los equipos; ids = estaciones en Individual)
+     idle(stage, ctx)                                      // pinta el movil que espera
+     active(stage, ctx, done) -> funcion de limpieza       // turno de este movil; done({ok:true, rt:ms|null}) o done({ok:false, msg})
+   }   ctx = {kind, cfg, set, step (0..total-1), total, sid, n (estacion), team, mine} */
+(function(){
+'use strict';
+var FB_CFG={apiKey:'AIzaSyBbEgbWddPt_rhPM24bL_Nacp7TAlh1biM',authDomain:'rds-reaction-test.firebaseapp.com',projectId:'rds-reaction-test',storageBucket:'rds-reaction-test.firebasestorage.app',messagingSenderId:'490684952529',appId:'1:490684952529:web:bb53a9813bd58ecdb3baf0'};
+var FB_V='12.14.0';
+var TEAMS=[null,{n:'Rojo',c:'#b03020',f:'#b03020',t:'#fff'},{n:'Azul',c:'#1f5fbf',f:'#1f5fbf',t:'#fff'},{n:'Verde',c:'#1e8a3c',f:'#1e8a3c',t:'#fff'},{n:'Blanco',c:'#f4f4f2',f:'#111',t:'#111'}];
+var M={ built:false, on:false, code:'', sid:'', role:'', d:null, unsub:null, view:'', kind:'ind', nT:2, role0:'est', cfg:{},
+        turnKey:'', clean:null, busy:false, idleKey:'', cdIv:0, tickIv:0, tLocal:0, lastRound:-1, wl:null, ac:null };
+function q(id){ return document.getElementById(id); }
+function A(){ return window.MPA; }
+function local(){ return /[?&]multi=local\b/.test(location.search); }
+function col(){ return 'rooms_'+(A().id||'app'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function sidGet(){ var s=''; try{ s=sessionStorage.getItem('rds_mp_sid')||''; }catch(e){} if(!s){ s='s'+Math.random().toString(36).slice(2,8); try{ sessionStorage.setItem('rds_mp_sid',s); }catch(e){} } return s; }
+/* ---------- transporte: Firestore (app Firebase propia) o local (pruebas) ---------- */
+var fbP=null;
+function fb(){
+  if(!fbP) fbP=Promise.all([import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-app.js'), import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-firestore.js')]).then(function(r){
+    var App=r[0], F=r[1], app; try{ app=App.getApp('rds-multi'); }catch(e){ app=App.initializeApp(FB_CFG,'rds-multi'); }
+    return {F:F, db:F.getFirestore(app)};
+  });
+  return fbP;
+}
+function conv(v){ if(v && typeof v.toMillis==='function') return v.toMillis(); if(Array.isArray(v)) return v.map(conv); if(v && typeof v==='object'){ var o={}, k; for(k in v) o[k]=conv(v[k]); return o; } return v; }
+function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__') return F.deleteField(); if(v && typeof v==='object' && !Array.isArray(v)){ var o={}, k; for(k in v) o[k]=prep(F,v[k]); return o; } return v; }
+var FBT={
+  create:function(c,data){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ if(s.exists()) throw new Error('exists'); t.set(ref,prep(x.F,data)); }); }); }); },
+  watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?conv(s.data({serverTimestamps:'estimate'})):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
+  tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?conv(s.data()):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
+  del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); }
+};
+var LOC=(function(){
+  var subs={};
+  function key(c){ return 'rds_mpL_'+col()+'_'+c; }
+  function rd(c){ try{ return JSON.parse(localStorage.getItem(key(c))||'null'); }catch(e){ return null; } }
+  function fix(v){ if(v==='__TS__') return Date.now(); if(v && typeof v==='object' && !Array.isArray(v)){ var o={}, k; for(k in v) o[k]=fix(v[k]); return o; } return v; }
+  function emit(c){ var d=rd(c); (subs[c]||[]).forEach(function(f){ f(d); }); }
+  window.addEventListener('storage', function(e){ var p='rds_mpL_'+col()+'_'; if(e.key && e.key.indexOf(p)===0) emit(e.key.slice(p.length)); });
+  function apply(d,u){ var k, p, o, i; for(k in u){ p=k.split('.'); o=d; for(i=0;i<p.length-1;i++){ if(!o[p[i]]||typeof o[p[i]]!=='object') o[p[i]]={}; o=o[p[i]]; } if(u[k]==='__DEL__') delete o[p[p.length-1]]; else o[p[p.length-1]]=fix(u[k]); } }
+  return {
+    create:function(c,data){ return new Promise(function(ok,ko){ if(rd(c)) return ko(new Error('exists')); localStorage.setItem(key(c),JSON.stringify(fix(data))); emit(c); ok(); }); },
+    watch:function(c,f){ (subs[c]=subs[c]||[]).push(f); setTimeout(function(){ f(rd(c)); },0); return function(){ subs[c]=(subs[c]||[]).filter(function(g){ return g!==f; }); }; },
+    tx:function(c,fn){ return new Promise(function(ok,ko){ var d=rd(c), u; try{ u=fn(d); }catch(e){ return ko(e); } if(!u) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); },
+    del:function(c){ localStorage.removeItem(key(c)); emit(c); return Promise.resolve(); }
+  };
+})();
+function T(){ return local()?LOC:FBT; }
+/* boton MULTI del inicio: tres botones redondos a 60 px (START rojo, MULTI negro, Ranking blanco), convencion desde Schulte v6 */
+(function(){ if(document.getElementById('mpx-home-css')) return; var s=document.createElement('style'); s.id='mpx-home-css';
+  s.textContent='.home-btn-row{gap:12px;}.home-btn-row #btn-start,.home-btn-row .start-btn{width:60px;height:60px;}'
+   +'.home-btn-row #btn-multi{background:radial-gradient(circle at 35% 30%,#5a5a5a 0%,#222 45%,#000 100%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;padding:0;}'
+   +'.home-btn-row #btn-multi:active{box-shadow:inset 0 3px 7px rgba(0,0,0,0.6);}'
+   +'.home-btn-row:has(> :nth-child(4)){gap:8px;}.home-btn-row:has(> :nth-child(4)) #btn-start,.home-btn-row:has(> :nth-child(4)) .start-btn{width:52px;height:52px;}';   /* 4 botones (p. ej. Lights con Libre) */
+  document.head.appendChild(s); })();
+/* ---------- sonido propio ---------- */
+function ac(){ try{ if(!M.ac){ var C=window.AudioContext||window.webkitAudioContext; if(C) M.ac=new C(); } if(M.ac && M.ac.state==='suspended') M.ac.resume(); }catch(e){} return M.ac; }
+function tone(f,t0,dur,vol,type){ var c=ac(); if(!c) return; try{ var o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,c.currentTime+t0); g.gain.exponentialRampToValueAtTime(vol||0.2,c.currentTime+t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+dur); o.connect(g); g.connect(c.destination); o.start(c.currentTime+t0); o.stop(c.currentTime+t0+dur+0.02); }catch(e){} }
+function sndOn(){ tone(988,0,0.09,0.22); tone(1319,0.11,0.12,0.22); }
+function sndOk(){ tone(780,0,0.08,0.18); }
+function sndFail(){ tone(196,0,0.14,0.17,'square'); tone(146,0.13,0.2,0.17,'square'); }
+window.mpSnd={on:sndOn, ok:sndOk, fail:sndFail};
+/* ---------- capa, estilos y pantallas ---------- */
+var EMB_M='<svg width="78" height="60" viewBox="0 0 78 60" fill="none" aria-hidden="true"><rect x="3" y="12" width="20" height="36" rx="4" stroke="#fff" stroke-width="2.5"/><rect x="29" y="4" width="20" height="40" rx="4" stroke="#e0533a" stroke-width="3"/><rect x="55" y="12" width="20" height="36" rx="4" stroke="#fff" stroke-width="2.5"/><path d="M23 30h6M49 30h6" stroke="#bbb" stroke-width="2" stroke-dasharray="2 2"/></svg>';
+var ICO_IND='<svg width="44" height="34" viewBox="0 0 44 34" fill="none" aria-hidden="true"><rect x="2" y="8" width="11" height="20" rx="2" stroke="#fff" stroke-width="2"/><rect x="16.5" y="3" width="11" height="22" rx="2" stroke="#fff" stroke-width="2.5"/><rect x="31" y="8" width="11" height="20" rx="2" stroke="#fff" stroke-width="2"/></svg>';
+function css(){
+  var s=document.createElement('style'); s.id='mpx-css';
+  s.textContent=[
+  '#mpx{position:fixed;inset:0;z-index:8500;display:none;flex-direction:column;background:linear-gradient(160deg,#f4f5f6 0%,#dfe1e4 45%,#c2c5c9 100%);font-family:Arial,Helvetica,sans-serif;color:#111;-webkit-user-select:none;user-select:none;}',
+  '#mpx *{box-sizing:border-box;}',
+  '#mpx .mx-v{display:none;flex:1;min-height:0;flex-direction:column;}',
+  '#mpx .mx-hdr{flex:none;height:52px;background:#000;border-bottom:4px solid #b03020;display:flex;align-items:center;justify-content:space-between;padding:0 12px;}',
+  '#mpx .mx-hdr span{font:900 11px Arial,sans-serif;letter-spacing:.14em;color:#888;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%;}',
+  '#mpx .mx-bk{background:none;border:0;color:#ccc;font:900 12px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:10px 4px;cursor:pointer;}',
+  '#mpx .mx-pb{flex:1;min-height:0;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:13px;padding:16px 16px 22px;overflow:auto;}',
+  '#mpx .mx-emb{flex:none;width:108px;height:108px;border-radius:50%;padding:5px;background:conic-gradient(#fff,#9a9a9a,#e8e8e8,#5a5a5a,#fff,#8a8a8a,#dcdcdc,#666,#fff);box-shadow:0 6px 14px rgba(0,0,0,.45);}',
+  '#mpx .mx-emb>div{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4a4a 0%,#1a1a1a 55%,#000 100%);display:flex;align-items:center;justify-content:center;}',
+  '#mpx .mx-ttl{font:900 32px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;line-height:1;text-align:center;}',
+  '#mpx .mx-ttl small{display:block;font:800 12px Arial,sans-serif;letter-spacing:.14em;color:#b03020;margin-top:8px;}',
+  '#mpx .mx-big{display:flex;align-items:center;gap:14px;width:100%;background:#000;border:0;border-radius:12px;border-top:5px solid #b03020;padding:16px 14px;color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.35);}',
+  '#mpx .mx-big.alt{border-top-color:#fff;}',
+  '#mpx .mx-ic{width:56px;height:56px;flex:none;border-radius:50%;background:#1b1b1b;border:2px solid #444;display:flex;align-items:center;justify-content:center;}',
+  '#mpx .mx-big b{display:block;font:900 18px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;}',
+  '#mpx .mx-big em{display:block;font:700 12px Arial,sans-serif;font-style:normal;color:#bbb;margin-top:4px;line-height:1.3;}',
+  '#mpx .mx-note{margin-top:auto;font:600 12px Arial,sans-serif;color:#444;text-align:center;line-height:1.35;}',
+  '#mpx .mx-card{width:100%;background:#000;border:3px solid #b03020;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;color:#fff;}',
+  '#mpx .mx-lbl{font:900 11px Arial,sans-serif;letter-spacing:.16em;color:#bdbdbd;text-transform:uppercase;}',
+  '#mpx .mx-seg{display:flex;border-top:4px solid #b03020;background:#111;}',
+  '#mpx .mx-seg button{flex:1;height:40px;border:0;border-right:3px solid #666;background:transparent;color:#fff;font:900 13px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0 4px;}',
+  '#mpx .mx-seg button:last-child{border-right:0;}',
+  '#mpx .mx-seg button.on{background:#b03020;}',
+  '#mpx .mx-tiles{display:flex;gap:10px;}',
+  '#mpx .mx-tiles button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:2px solid #333;border-radius:8px;background:#1b1b1b;color:#fff;cursor:pointer;}',
+  '#mpx .mx-tiles button.on{background:#b03020;border-color:#e0533a;}',
+  '#mpx .mx-tiles svg{margin-bottom:4px;}',
+  '#mpx .mx-tiles b{font:900 16px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;}',
+  '#mpx .mx-tiles span{font:800 10px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.85;line-height:1.25;text-align:center;}',
+  '#mpx .mx-chips{display:flex;gap:4px;justify-content:center;margin:4px 0 8px;}',
+  '#mpx .mx-chips i{width:11px;height:22px;border-radius:3px;border:1.5px solid #000;display:block;}',
+  '#mpx .mx-teams{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}',
+  '#mpx .mx-teams span,#mpx .mx-chip{display:inline-block;font:900 11px Arial,sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:4px;border:2px solid #000;text-transform:uppercase;white-space:nowrap;}',
+  '#mpx .mx-hint{font:700 12px Arial,sans-serif;color:#bbb;text-align:center;line-height:1.35;}',
+  '#mpx .mx-ath{display:flex;gap:8px;}',
+  '#mpx .mx-ath input,#mpx .mx-ath select{height:46px;border-radius:8px;background:#fff;border:3px solid #111;color:#111;}',
+  '#mpx .mx-ath input{width:110px;font:900 22px Arial,sans-serif;letter-spacing:.2em;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;}',
+  '#mpx .mx-ath select{flex:1;min-width:0;font:900 13px Arial,sans-serif;padding:0 8px;}',
+  '#mpx .mx-err{font:700 13px Arial,sans-serif;color:#b03020;min-height:1em;text-align:center;}',
+  '#mpx .mx-rbrow{display:flex;justify-content:center;margin-top:auto;padding-top:6px;}',
+  '#mpx .mx-rb{width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(#fff,#9a9a9a,#e8e8e8,#5a5a5a,#fff,#8a8a8a,#dcdcdc,#666,#fff);box-shadow:0 5px 12px rgba(0,0,0,.55);}',
+  '#mpx .mx-rb:active{transform:translateY(3px);}',
+  '#mpx .mx-rb button{width:100%;height:100%;border-radius:50%;border:0;cursor:pointer;color:#fff;font:900 12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;box-shadow:inset 0 2px 4px rgba(255,255,255,.28),inset 0 -3px 6px rgba(0,0,0,.5);}',
+  '#mpx .mx-rb .red{background:radial-gradient(circle at 35% 30%,#e84030 0%,#b03020 45%,#7a1a10 100%);}',
+  '#mpx .mx-rb .blk{background:radial-gradient(circle at 35% 30%,#5a5a5a 0%,#222 45%,#000 100%);}',
+  '#mpx .mx-rb button:disabled{opacity:.35;}',
+  '#mpx .mx-otp{position:relative;display:flex;gap:8px;justify-content:center;cursor:text;}',
+  '#mpx .mx-otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;}',
+  '#mpx .mx-otp span{width:54px;height:66px;border-radius:8px;background:#fff;border:3px solid #111;display:flex;align-items:center;justify-content:center;font:900 36px Arial,sans-serif;color:#111;}',
+  '#mpx .mx-otp span.cur{border-color:#b03020;box-shadow:0 0 0 3px rgba(176,48,32,.25);}',
+  '#mpx .mx-code{font:900 60px Arial,sans-serif;letter-spacing:.15em;color:#111;background:#f4f4f2;border:3px solid #111;border-radius:10px;padding:4px 20px;}',
+  '#mpx .mx-mode{font:800 12px Arial,sans-serif;letter-spacing:.1em;color:#b03020;text-transform:uppercase;text-align:center;}',
+  '#mpx .mx-h{font:900 20px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;}',
+  '#mpx .mx-p{font:600 14px Arial,sans-serif;color:#555;text-align:center;line-height:1.35;}',
+  '#mpx .mx-li{font:800 16px Arial,sans-serif;padding:7px 0;border-bottom:1px solid #bbb;width:260px;text-align:center;}',
+  '#mpx .mx-team{width:100%;border:2px solid #111;border-radius:8px;overflow:hidden;}',
+  '#mpx .mx-th{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font:900 15px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;}',
+  '#mpx .mx-th b{font-size:28px;letter-spacing:.14em;}',
+  '#mpx .mx-ms{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff;min-height:22px;}',
+  '#mpx .mx-m{font:900 15px Arial,sans-serif;border:2px solid #111;border-radius:4px;padding:5px 9px;background:#f4f4f2;color:#111;}',
+  '#mpx .mx-none{font:600 13px Arial,sans-serif;color:#888;}',
+  '#mpx #mxV_play{background:#fff;}',
+  '#mpx .mx-play{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 16px 16px;position:relative;}',
+  '#mpx .mx-play.on{box-shadow:inset 0 0 0 10px var(--mxc,#b03020);}',
+  '#mpx .mx-top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font:900 15px Arial,sans-serif;}',
+  '#mpx .mx-top .mx-chip{font-size:11px;padding:0 4px;}',
+  '#mpx #mxStop{background:#111;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none;}',
+  '#mpx .mx-stage{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;touch-action:none;}',
+  '#mpx .mx-dir{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:6px;}',
+  '#mpx .mx-play.dir .mx-stage{display:none;}#mpx .mx-play.dir .mx-dir{display:flex;}',
+  '#mpx .mx-dir b{font:900 110px Arial,sans-serif;line-height:1;}',
+  '#mpx .mx-dir span{font:800 18px Arial,sans-serif;}',
+  '#mpx .mx-dir em{font:800 18px Arial,sans-serif;color:#b03020;font-style:normal;text-align:center;}',
+  '#mpx .mx-race{width:100%;max-width:340px;display:flex;flex-direction:column;gap:16px;}',
+  '#mpx .mx-row{display:flex;align-items:center;gap:8px;}#mpx .mx-row.out{opacity:.45;}',
+  '#mpx .mx-row .mx-chip{min-width:62px;text-align:center;font-size:14px;}',
+  '#mpx .mx-bar{flex:1;height:26px;border:2px solid #111;border-radius:4px;background:#eee;overflow:hidden;}#mpx .mx-bar i{display:block;height:100%;}',
+  '#mpx .mx-n{font:900 24px Arial,sans-serif;min-width:1.8em;text-align:right;}',
+  '#mpx #mxCd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:900 150px Arial,sans-serif;color:#b03020;background:rgba(255,255,255,.6);z-index:5;pointer-events:none;}',
+  '#mpx .mx-tab{border-collapse:collapse;font:700 14px Arial,sans-serif;color:#111;}',
+  '#mpx .mx-tab th,#mpx .mx-tab td{padding:6px 10px;border-bottom:1px solid #bbb;text-align:center;}',
+  '#mpx .mx-tab th{font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.06em;}',
+  '#mpx .mx-cl{display:flex;flex-direction:column;gap:6px;margin-top:10px;text-align:left;}',
+  '#mpx .mx-cr{font:700 14px Arial,sans-serif;}#mpx .mx-x{color:#b03020;}',
+  '#mpx .mx-big2{width:100%;display:flex;flex-direction:column;gap:12px;}'
+  ].join('');
+  document.head.appendChild(s);
+}
+function hdr(back,title){ return '<div class="mx-hdr"><button type="button" class="mx-bk" data-a="'+back+'">&#8592; '+(back==='exit'?'Inicio':'Multi')+'</button><span>'+esc(title)+'</span></div>'; }
+function build(){
+  if(M.built) return; M.built=true; css();
+  var el=document.createElement('div'); el.id='mpx';
+  el.innerHTML=
+   '<div class="mx-v" id="mxV_menu">'+hdr('exit',A().name||'')+'<div class="mx-pb">'
+    +'<div class="mx-emb"><div>'+EMB_M+'</div></div><div class="mx-ttl">Multi<small>Varios m&oacute;viles &middot; un ejercicio</small></div>'
+    +'<div class="mx-big2"><button type="button" class="mx-big" data-a="create"><span class="mx-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><path d="M19 3l2 2-2 2" stroke="#e0533a"/></svg></span><span><b>Crear sala</b><em>Soy el entrenador: elijo el ejercicio y doy los c&oacute;digos</em></span></button>'
+    +'<button type="button" class="mx-big alt" data-a="join"><span class="mx-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 18h4"/><path d="M2 12h6M5 9l3 3-3 3" stroke="#e0533a"/></svg></span><span><b>Unirme</b><em>Tengo un c&oacute;digo de sala o de equipo</em></span></button></div>'
+    +'<div class="mx-err" id="mxMenuMsg"></div><div class="mx-note">Todos los m&oacute;viles necesitan conexi&oacute;n (datos o la misma wifi).</div></div></div>'
+   +'<div class="mx-v" id="mxV_create">'+hdr('menu','Crear sala')+'<div class="mx-pb" id="mxCreate"></div></div>'
+   +'<div class="mx-v" id="mxV_join">'+hdr('menu','Unirme')+'<div class="mx-pb">'
+    +'<div class="mx-ttl" style="font-size:26px;margin-top:8px">C&oacute;digo<small>Te lo da el entrenador o tu capit&aacute;n</small></div>'
+    +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
+    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div>'
+    +'<div class="mx-err" id="mxJoinErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dojoin">Entrar</button></div></div></div></div>'
+   +'<div class="mx-v" id="mxV_lobby">'+hdr('leave','Sala')+'<div class="mx-pb">'
+    +'<div class="mx-p" id="mxLCodeL">C&oacute;digo de la sala</div><div class="mx-code" id="mxLCode"></div><div class="mx-h" id="mxLHead"></div><div class="mx-mode" id="mxLMode"></div>'
+    +'<div id="mxLList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div><div class="mx-p" id="mxLInfo"></div>'
+    +'<div class="mx-rbrow"><div class="mx-rb" id="mxStartW"><button type="button" class="red" id="mxStart" data-a="start">Empezar</button></div></div></div></div>'
+   +'<div class="mx-v" id="mxV_play"><div class="mx-play" id="mxPlay"><div class="mx-top"><span id="mxWho"></span><span id="mxProg"></span><span id="mxTime">0.0 s</span><button type="button" id="mxStop" data-a="stop" aria-label="Parar">&#10005;</button></div>'
+    +'<div class="mx-stage" id="mxStage"></div><div class="mx-dir" id="mxDir"></div><div id="mxCd"></div></div></div>'
+   +'<div class="mx-v" id="mxV_end">'+hdr('leave','Resultado')+'<div class="mx-pb"><div class="mx-h" id="mxEndT" style="font-size:24px"></div><div class="mx-p" id="mxEndS"></div><table class="mx-tab" id="mxEndTab"></table><div class="mx-p" id="mxEndNet" style="font-size:12px"></div>'
+    +'<div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Otra vez</button></div></div></div></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', onClick);
+  var c=q('mxCode');
+  c.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); if(this.value.length===4){ try{ q('mxIni').focus(); }catch(e){} } });
+  c.addEventListener('focus',otp); c.addEventListener('blur',otp);
+  q('mxIni').addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
+  window.addEventListener('resize', function(){ if(M.view==='play' && A().resize) try{ A().resize(q('mxStage')); }catch(e){} });
+}
+function otp(){ var v=(q('mxCode').value||'').slice(0,4), sp=document.querySelectorAll('#mpx .mx-otp span'), i; for(i=0;i<sp.length;i++){ sp[i].textContent=v.charAt(i)||''; sp[i].classList.toggle('cur', i===Math.min(v.length,3) && document.activeElement===q('mxCode')); } }
+function view(v){ M.view=v; var vs=document.querySelectorAll('#mpx .mx-v'), i; for(i=0;i<vs.length;i++) vs[i].style.display=(vs[i].id==='mxV_'+v)?'flex':'none'; }
+function msg(id,t){ var e=q(id); if(e) e.textContent=t||''; }
+function onClick(e){
+  ac();
+  var b=e.target.closest?e.target.closest('[data-a],[data-k]'):null; if(!b) return;
+  var k=b.getAttribute('data-k');
+  if(k){ var v=b.getAttribute('data-v'); if(k==='kind'){ M.kind=v; defaults(); } else if(k==='nT') M.nT=+v; else if(k==='role') M.role0=v; else M.cfg[k]=v; drawCreate(); return; }
+  var a=b.getAttribute('data-a');
+  if(a==='exit') return exit();
+  if(a==='menu'){ msg('mxMenuMsg',''); return view('menu'); }
+  if(a==='create'){ defaults(); drawCreate(); return view('create'); }
+  if(a==='join'){ msg('mxJoinErr',''); view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }
+  if(a==='docreate') return create();
+  if(a==='dojoin') return join();
+  if(a==='start') return start();
+  if(a==='stop') return stopGame();
+  if(a==='leave') return leave();
+  if(a==='move') return move(b.getAttribute('data-sid'));
+}
+/* ---------- entrar / salir ---------- */
+function homeIni(){ var e=q('user-ini-input')||q('user-name-input')||document.querySelector('input[placeholder="INI"]'); return ((e&&e.value)||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); }
+function homeSport(){ return q('user-sport-select')||document.querySelector('select[id*="sport"]'); }
+window.mpEnter=function(){
+  if(!A()){ alert('Multi no disponible en esta app.'); return; }
+  build(); M.sid=sidGet();
+  var ov=q('mpx'); ov.style.display='flex'; document.body.style.overflow='hidden';
+  msg('mxMenuMsg',''); view('menu');
+  var hi=homeIni(); if(!q('mxIni').value) q('mxIni').value=hi;
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ M.wl=w; }).catch(function(){}); }catch(e){}
+};
+function exit(){ detach(); q('mpx').style.display='none'; document.body.style.overflow=''; try{ if(M.wl) M.wl.release(); }catch(e){} M.wl=null; if(A().onExit) try{ A().onExit(); }catch(e){} }
+function detach(){ if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; }
+function timers(){ if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; } if(M.tickIv){ clearInterval(M.tickIv); M.tickIv=0; } q('mxCd') && (q('mxCd').style.display='none'); }
+function leave(){   /* Salir: el entrenador cierra (borra) la sala; un jugador/estacion se quita si aun no ha empezado */
+  var c=M.code, sid=M.sid, coach=(M.role==='coach'), tr=T();
+  detach(); view('menu');
+  if(!c) return;
+  if(coach) tr.del(c).catch(function(){});
+  else tr.tx(c,function(d){ if(!d || d.state!=='lobby') return null; var u={}; if(d.kind==='grp'){ if(!d.pl||!d.pl[sid]) return null; u['pl.'+sid]='__DEL__'; } else { if(!d.st||!d.st[sid]) return null; u['st.'+sid]='__DEL__'; } return u; }).catch(function(){});
+}
+/* ---------- crear sala ---------- */
+function defaults(){ var o=A().opts(M.kind)||[], cfg={}; o.forEach(function(r){ cfg[r.k]=String(r.def!=null?r.def:r.items[0][0]); }); M.cfg=cfg; }
+function seg(k,items,cur){ return '<div class="mx-seg">'+items.map(function(it){ return '<button type="button" data-k="'+k+'" data-v="'+esc(it[0])+'" class="'+(String(cur)===String(it[0])?'on':'')+'">'+esc(it[1])+'</button>'; }).join('')+'</div>'; }
+function drawCreate(){
+  var g=M.kind==='grp', h='', t, o=A().opts(M.kind)||[];
+  var keepIni=q('mxAthIni')?q('mxAthIni').value:homeIni(), keepSp=q('mxAthSp')?q('mxAthSp').value:((homeSport()||{}).value||'');
+  h+='<div class="mx-card"><div class="mx-lbl">Modalidad</div><div class="mx-tiles">'
+    +'<button type="button" data-k="kind" data-v="ind" class="'+(g?'':'on')+'">'+ICO_IND+'<b>Individual</b><span>1 deportista &middot; varias estaciones</span></button>'
+    +'<button type="button" data-k="kind" data-v="grp" class="'+(g?'on':'')+'"><span class="mx-chips"><i style="background:#b03020"></i><i style="background:#1f5fbf"></i><i style="background:#1e8a3c"></i><i style="background:#f4f4f2"></i></span><b>Grupos</b><span>Equipos en carrera</span></button></div>';
+  if(g){ h+='<div class="mx-lbl">Equipos</div>'+seg('nT',[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-teams">'; for(t=1;t<=4;t++) h+='<span style="background:'+TEAMS[t].c+';color:'+TEAMS[t].t+';'+(t>M.nT?'opacity:.28':'')+'">'+TEAMS[t].n+'</span>'; h+='</div>'; }
+  o.forEach(function(r){ h+='<div class="mx-lbl">'+esc(r.label)+'</div>'+seg(r.k,r.items,M.cfg[r.k]); });
+  var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
+  h+='<div class="mx-hint">'+(g?'Solo juega el m&oacute;vil al que le toca; el siguiente es un compa&ntilde;ero al azar. Fallo = equipo eliminado. Gana el primero en terminar. ':'El turno salta de un m&oacute;vil a otro al azar. Un fallo termina. Cuenta la media de tus tiempos. ')+esc(rl)+'</div></div>';
+  h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['est',g?'Juego (Rojo)':'Participa'],['dir','Solo dirijo']],M.role0);
+  if(!(g && M.role0==='dir')){
+    h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
+    var hs=homeSport(); if(!g && hs) h+='<select id="mxAthSp">'+hs.innerHTML+'</select>';
+    h+='</div>';
+  }
+  h+='</div><div class="mx-err" id="mxCreateErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="red" data-a="docreate">Crear</button></div></div>';
+  q('mxCreate').innerHTML=h;
+  var ii=q('mxAthIni'); if(ii) ii.addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
+  var sp=q('mxAthSp'); if(sp && keepSp) sp.value=keepSp;
+}
+function create(){
+  var g=M.kind==='grp', play=M.role0!=='dir', ini=((q('mxAthIni')||{}).value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3), sport=(q('mxAthSp')||{}).value||'';
+  if(!ini && (!g || play)){ msg('mxCreateErr', g?'Escribe tus iniciales para jugar.':'Escribe las iniciales del deportista.'); return; }
+  var base={kind:g?'grp':'ind', v:2, app:A().id, created:'__TS__', coach:M.sid, state:'lobby', round:0, tPlay:0, cfg:M.cfg, set:{}, end:{}}, code, k;
+  if(g){ code='g'+String(100+Math.floor(Math.random()*900)); base.nT=M.nT; base.pl={}; if(play) base.pl[M.sid]={t:1, ini:ini}; base.tm={}; for(k=1;k<=M.nT;k++) base.tm[k]={step:0}; base.win=0; }
+  else { code=String(1000+Math.floor(Math.random()*9000)); base.ini=ini; base.sport=sport; base.st={}; if(play) base.st[M.sid]={n:1}; base.nSt=play?1:0; base.step=0; base.active=''; base.prev=''; base.hits={}; }
+  msg('mxCreateErr','Creando sala...');
+  T().create(code,base).then(function(){ msg('mxCreateErr',''); M.role='coach'; attach(code); })
+    .catch(function(e){ msg('mxCreateErr',(e&&e.message==='exists')?'Ese código ya existe, prueba otra vez.':'No se pudo crear la sala ('+((e&&e.code)||(e&&e.message)||'error')+').'); });
+}
+/* ---------- unirse ---------- */
+function join(){
+  var code=(q('mxCode').value||'').replace(/\D/g,''), sid=M.sid;
+  if(code.length!==4){ msg('mxJoinErr','Escribe el código de 4 cifras.'); return; }
+  msg('mxJoinErr','Uniendo...');
+  T().tx(code,function(d){
+    if(!d) throw new Error('nada');
+    if(d.app && d.app!==A().id) throw new Error('otra');
+    if(d.st && d.st[sid]) return null;
+    if(d.state!=='lobby') throw new Error('empezada');
+    var u={}; u['st.'+sid]={n:(d.nSt||0)+1}; u.nSt=(d.nSt||0)+1; return u;
+  }).then(function(){ msg('mxJoinErr',''); M.role='st'; attach(code); })
+    .catch(function(e){ var m=e&&e.message; if(m==='nada') return joinGrp(code); joinErr(m,e); });
+}
+function joinErr(m,e){ msg('mxJoinErr', m==='nada'?'No existe ninguna sala con ese código.':(m==='empezada'?'Esa sala ya ha empezado.':(m==='otra'?'Ese código es de otra app.':'No se pudo entrar ('+((e&&e.code)||m||'error')+').'))); }
+function joinGrp(code){
+  var base=code.slice(0,3), t=parseInt(code.charAt(3),10), sid=M.sid, ini=(q('mxIni').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  T().tx('g'+base,function(d){
+    if(!d || d.kind!=='grp' || !(t>=1 && t<=d.nT)) throw new Error('nada');
+    if(d.app && d.app!==A().id) throw new Error('otra');
+    if(d.pl && d.pl[sid]) return null;
+    if(!ini) throw new Error('ini');
+    if(d.state!=='lobby') throw new Error('empezada');
+    var u={}; u['pl.'+sid]={t:t, ini:ini}; return u;
+  }).then(function(){ msg('mxJoinErr',''); M.role='pl'; attach('g'+base); })
+    .catch(function(e){ var m=e&&e.message; if(m==='ini'){ msg('mxJoinErr','Escribe tus iniciales (INI) para jugar en un equipo.'); try{ q('mxIni').focus(); }catch(_){} return; } joinErr(m,e); });
+}
+function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.unsub=T().watch(code,onRoom); }
+/* ---------- ayudas ---------- */
+function stations(d){ return Object.keys((d&&d.st)||{}).sort(function(a,b){ return d.st[a].n-d.st[b].n; }); }
+function members(d,t){ var p=(d&&d.pl)||{}; return Object.keys(p).filter(function(s){ return p[s].t===t; }).sort(function(a,b){ return (p[a].ini||'').localeCompare(p[b].ini||''); }); }
+function teamsIn(d){ var r=[], t; for(t=1;t<=(d.nT||2);t++) if(members(d,t).length) r.push(t); return r; }
+function chip(t,txt){ var X=TEAMS[t]; return '<span class="mx-chip" style="background:'+X.c+';color:'+X.t+'">'+(txt||X.n)+'</span>'; }
+function total(d){ return A().total(d.cfg||{}); }
+function modeTxt(d){ return (d.kind==='grp'?'Grupos':'Individual')+' · '+(A().modeTxt?A().modeTxt(d.cfg||{}):''); }
+/* ---------- la sala cambia ---------- */
+function onRoom(d){
+  if(!M.on) return;
+  M.d=d;
+  if(!d){ detach(); view('menu'); msg('mxMenuMsg','La sala se ha cerrado.'); return; }
+  if(M.role==='st' && !(d.st && d.st[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
+  if(M.role==='pl' && !(d.pl && d.pl[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
+  if(d.state==='lobby'){ endTurn(); return lobby(d); }
+  if(d.state==='count'){ if(M.lastRound!==d.round){ M.lastRound=d.round; endTurn(); M.idleKey=''; countdown(); } return play(d); }
+  if(d.state==='play') return play(d);
+  if(d.state==='end'){ endTurn(); return end(d); }
+}
+function lobby(d){
+  timers();
+  var coach=M.role==='coach', h='', i, t, ms, ok;
+  q('mxLMode').textContent=modeTxt(d);
+  if(d.kind==='grp'){
+    var base=M.code.slice(1), me=d.pl&&d.pl[M.sid], ne=teamsIn(d);
+    q('mxLCode').style.display='none'; q('mxLCodeL').style.display='none';
+    for(t=1;t<=d.nT;t++){
+      if(!coach && (!me || me.t!==t)) continue;
+      ms=members(d,t);
+      h+='<div class="mx-team"><div class="mx-th" style="background:'+TEAMS[t].c+';color:'+TEAMS[t].t+'"><span>'+(coach?'':'Equipo ')+TEAMS[t].n+'</span><b>'+base+t+'</b></div><div class="mx-ms">';
+      for(i=0;i<ms.length;i++) h+=(coach?'<button type="button" class="mx-m" data-a="move" data-sid="'+ms[i]+'">':'<span class="mx-m">')+esc(d.pl[ms[i]].ini||'?')+(ms[i]===M.sid?' *':'')+(coach?'</button>':'</span>');
+      if(!ms.length) h+='<i class="mx-none">Sin jugadores</i>';
+      h+='</div></div>';
+    }
+    q('mxLHead').textContent=coach?'Entrenador':('Eres '+((me&&me.ini)||'?'));
+    q('mxLInfo').textContent=coach?(ne.length<2?'Hacen falta al menos 2 equipos con jugadores':'Toca un nombre para cambiarlo de equipo'):'Esperando a que el entrenador empiece';
+    ok=ne.length>=2;
+  } else {
+    var ss=stations(d);
+    q('mxLCode').style.display=''; q('mxLCodeL').style.display=''; q('mxLCode').textContent=M.code;
+    for(i=0;i<ss.length;i++) h+='<div class="mx-li">Estación '+d.st[ss[i]].n+(ss[i]===M.sid?' <i style="color:#888;font-weight:600">(este móvil)</i>':'')+'</div>';
+    if(!ss.length) h='<div class="mx-li"><i>Aún no hay estaciones</i></div>';
+    q('mxLHead').textContent=coach?('Deportista: '+(d.ini||'--')+(d.sport?' · '+d.sport:'')):('Eres la estación '+((d.st[M.sid]||{}).n||'?'));
+    q('mxLInfo').textContent=coach?(ss.length<2?'Hacen falta al menos 2 estaciones':'Coloca los móviles y pulsa Empezar'):'Esperando a que el entrenador empiece';
+    ok=ss.length>=2;
+  }
+  q('mxLList').innerHTML=h;
+  q('mxStartW').style.display=coach?'':'none'; q('mxStart').disabled=!ok;
+  view('lobby');
+}
+function move(sid){
+  if(M.role!=='coach') return;
+  T().tx(M.code,function(d){ if(!d || d.state!=='lobby' || !d.pl || !d.pl[sid]) return null; var u={}; u['pl.'+sid+'.t']=(d.pl[sid].t % d.nT)+1; return u; }).catch(function(){});
+}
+/* ---------- empezar (entrenador): datos de la partida, cuenta atras 3 s y 'play' con la hora del servidor ---------- */
+function start(){
+  if(M.role!=='coach') return;
+  var code=M.code, rnd;
+  T().tx(code,function(d){
+    if(!d || (d.state!=='lobby' && d.state!=='end')) return null;
+    rnd=(d.round||0)+1;
+    if(d.kind==='grp'){
+      if(teamsIn(d).length<2) return null;
+      var tm={}, t, m;
+      for(t=1;t<=d.nT;t++){ m=members(d,t); tm[t]=m.length?{step:0, active:m[Math.floor(Math.random()*m.length)], prev:'', out:false, fin:0, hits:{}, fail:{}}:{step:0, empty:true, out:true}; }
+      return {state:'count', set:A().newSet(d.cfg||{},'grp',[]), tm:tm, round:rnd, tPlay:0, win:0, end:{}};
+    }
+    var ss=stations(d); if(ss.length<2) return null;
+    return {state:'count', set:A().newSet(d.cfg||{},'ind',ss), step:0, active:ss[Math.floor(Math.random()*ss.length)], prev:'', hits:{}, end:{}, round:rnd, tPlay:0};
+  }).then(function(ok){
+    if(!ok) return;
+    setTimeout(function(){ T().tx(code,function(d){ if(!d || d.state!=='count' || d.round!==rnd) return null; return {state:'play', tPlay:'__TS__'}; }).catch(function(){}); }, 3000);
+  }).catch(function(e){ alert('No se pudo empezar: '+((e&&e.code)||(e&&e.message)||'error')); });
+}
+function countdown(){
+  if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; }
+  var n=3, el=q('mxCd'); el.style.display='flex'; el.textContent=n;
+  M.cdIv=setInterval(function(){ n--; if(n<=0){ clearInterval(M.cdIv); M.cdIv=0; el.style.display='none'; return; } el.textContent=n; }, 1000);
+}
+function stopGame(){ T().tx(M.code,function(r){ if(!r || (r.state!=='play' && r.state!=='count')) return null; return {state:'end', end:{r:'stop', at:'__TS__'}}; }).catch(function(){}); }
+/* ---------- jugar ---------- */
+function endTurn(){ if(M.clean){ try{ M.clean(); }catch(e){} M.clean=null; } M.turnKey=''; M.busy=false; var p=q('mxPlay'); if(p) p.classList.remove('on'); }
+function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null si no */
+  if(d.state!=='play') return null;
+  if(d.kind==='grp'){ var me=d.pl&&d.pl[M.sid]; if(!me) return null; var R=d.tm[me.t]||{}; return (!R.out && R.active===M.sid && R.step<total(d))?{step:R.step, team:me.t}:null; }
+  return (d.active===M.sid && d.step<total(d))?{step:d.step, team:0}:null;
+}
+function ctxOf(d,step,team){ return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round}; }
+function play(d){
+  view('play');
+  var coach=M.role==='coach', P=q('mxPlay'), playing=d.state==='play', tot=total(d), i;
+  q('mxStop').style.display=coach?'':'none';
+  if(playing && !M.tLocal) M.tLocal=performance.now();
+  if(!playing) M.tLocal=0;
+  if(playing && !M.tickIv) M.tickIv=setInterval(function(){ if(M.tLocal) q('mxTime').textContent=((performance.now()-M.tLocal)/1000).toFixed(1)+' s'; }, 100);
+  if(!playing) q('mxTime').textContent='0.0 s';
+  var part, team=0;
+  if(d.kind==='grp'){
+    var me=d.pl&&d.pl[M.sid], ts=teamsIn(d), mini='';
+    for(i=0;i<ts.length;i++) mini+=chip(ts[i], TEAMS[ts[i]].n.charAt(0)+' '+(d.tm[ts[i]].out?'&#10005;':d.tm[ts[i]].step))+' ';
+    q('mxProg').innerHTML=mini; part=!!me;
+    if(me){ team=me.t; P.style.setProperty('--mxc',TEAMS[team].f); q('mxWho').innerHTML=chip(team, TEAMS[team].n+' · '+esc(me.ini||'?')); }
+    else { q('mxWho').textContent='Carrera'; q('mxDir').innerHTML=race(d); }
+  } else {
+    part=!!(d.st&&d.st[M.sid]); P.style.removeProperty('--mxc');
+    q('mxProg').textContent=d.step+' / '+tot;
+    q('mxWho').textContent=part?('Estación '+d.st[M.sid].n):('Activa: estación '+((d.st[d.active]||{}).n||'--'));
+    if(!part) q('mxDir').innerHTML='<b>'+d.step+'</b><span>de '+tot+'</span><em>Turno de la estación '+((d.st[d.active]||{}).n||'--')+'</em>';
+  }
+  P.classList.toggle('dir', !part);
+  if(!part){ endTurn(); return; }
+  var mt=myTurn(d), stage=q('mxStage');
+  if(mt){
+    var key=d.round+':'+(team||0)+':'+mt.step;
+    if(M.turnKey!==key){
+      endTurn(); M.turnKey=key; M.idleKey=''; P.classList.add('on'); sndOn();
+      var cx=ctxOf(d,mt.step,team), doneCalled=false;
+      M.clean=A().active(stage, cx, function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, res||{}); });
+    }
+    return;
+  }
+  if(M.turnKey) endTurn();
+  var R=d.kind==='grp'?(d.tm[team]||{}):null, step=R?R.step:d.step;
+  var ik=d.round+':'+d.state+':'+step+':'+(R&&R.out?'x':'')+':'+(d.kind==='grp'?R.active:d.active);
+  if(M.idleKey!==ik){ M.idleKey=ik; var c2=ctxOf(d,step,team); c2.out=!!(R&&R.out); c2.playing=playing; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
+}
+function result(d0, mt, team, res){
+  var sid=M.sid, code=M.code, step0=mt.step;
+  if(M.busy) return; M.busy=true;
+  if(res.ok){
+    T().tx(code,function(r){
+      if(!r || r.state!=='play') return null;
+      var tot=A().total(r.cfg||{}), u={}, p, o, m;
+      if(r.kind==='grp'){
+        var R=r.tm&&r.tm[team]; if(!R || R.out || R.active!==sid || R.step!==step0) return null;
+        p='tm.'+team+'.'; u[p+'step']=step0+1; u[p+'prev']=sid; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt))};
+        if(step0+1>=tot){ u[p+'fin']='__TS__'; u.state='end'; u.win=team; u.end={r:'done', at:'__TS__'}; }
+        else { m=members(r,team); o=m.filter(function(x){ return x!==sid; }); if(!o.length) o=m; u[p+'active']=o[Math.floor(Math.random()*o.length)]; }
+        return u;
+      }
+      if(r.active!==sid || r.step!==step0) return null;
+      u.step=step0+1; u.prev=sid; u['hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt))};
+      if(step0+1>=tot){ u.state='end'; u.end={r:'done', at:'__TS__'}; }
+      else { o=stations(r).filter(function(x){ return x!==sid; }); u.active=o[Math.floor(Math.random()*o.length)]; }
+      return u;
+    }).catch(function(){ M.busy=false; });
+  } else {
+    sndFail();
+    T().tx(code,function(r){
+      if(!r || r.state!=='play') return null;
+      var u={};
+      if(r.kind==='grp'){
+        var R=r.tm&&r.tm[team]; if(!R || R.out) return null;
+        var p='tm.'+team+'.'; u[p+'out']=true; u[p+'fail']={s:sid, msg:res.msg||'Fallo', at:'__TS__'};
+        var alive=teamsIn(r).filter(function(x){ return x!==team && !r.tm[x].out; });
+        if(alive.length<=1){ u.state='end'; u.win=alive.length?alive[0]:0; u.end={r:'last', at:'__TS__'}; }
+        return u;
+      }
+      return {state:'end', end:{r:'wrong', s:sid, msg:res.msg||'Fallo', at:'__TS__'}};
+    }).catch(function(){ M.busy=false; });
+  }
+}
+function race(d){
+  var h='<div class="mx-race">', ts=teamsIn(d), tot=total(d), i, t, R;
+  for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]||{}; h+='<div class="mx-row'+(R.out?' out':'')+'">'+chip(t)+'<div class="mx-bar"><i style="width:'+Math.round(100*(R.step||0)/tot)+'%;background:'+TEAMS[t].f+'"></i></div><span class="mx-n">'+(R.out?'&#10005;':(R.step||0))+'</span></div>'; }
+  return h+'</div>';
+}
+/* ---------- fin ---------- */
+function fmt(ms){ return ms<10000 ? Math.round(ms)+' ms' : secs(ms); }   /* medias de reaccion en ms */
+function secs(ms){ return (ms/1000).toFixed(2).replace('.',',')+' s'; }
+function end(d){
+  timers(); M.tLocal=0;
+  var e=d.end||{}, coach=M.role==='coach', tit='', sub='', rows='', cam=[], H, n, prevAt;
+  var tot=(e.at && d.tPlay)?(e.at-d.tPlay):0;
+  if(d.kind==='grp'){
+    var me=d.pl&&d.pl[M.sid], W=d.win?TEAMS[d.win]:null;
+    if(e.r==='stop') tit='Partida parada'; else if(me && d.win===me.t) tit='¡Habéis ganado!'; else tit=W?('Gana el equipo '+W.n):'Sin ganador';
+    if(e.r==='done') sub=esc(W.n)+': '+total(d)+' en '+secs(tot);
+    else if(e.r==='last' && W) sub=esc(W.n)+' gana porque los demás equipos han fallado';
+    var ts=teamsIn(d).sort(function(a,b){ if(a===d.win) return -1; if(b===d.win) return 1; var X=d.tm[a], Y=d.tm[b]; if(!!X.out!==!!Y.out) return X.out?1:-1; return (Y.step||0)-(X.step||0); });
+    var cl='<div class="mx-cl">', i, t, R, f;
+    for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]; f=R.fail||{}; cl+='<div class="mx-cr">'+(i+1)+'. '+chip(t)+' <b>'+(R.step||0)+'</b>'+(R.out?' · <span class="mx-x">eliminado'+(f.msg?': '+esc(f.msg):'')+(d.pl[f.s]?' ('+esc(d.pl[f.s].ini)+')':'')+'</span>':'')+'</div>'; }
+    sub+=cl+'</div>';
+    var tt=me?me.t:(d.win||ts[0]), ms=members(d,tt), agg={};
+    H=(d.tm[tt]&&d.tm[tt].hits)||{};
+    ms.forEach(function(s){ agg[s]={c:0,rt:0,k:0}; });
+    for(n in H){ var a=agg[H[n].s]; if(a){ a.c++; if(H[n].rt!=null){ a.rt+=H[n].rt; a.k++; } } }
+    ms.forEach(function(s){ var a=agg[s]; rows+='<tr><td>'+esc(d.pl[s].ini||'?')+(s===M.sid?' *':'')+'</td><td>'+a.c+'</td><td>'+(a.k?fmt(a.rt/a.k):'--')+'</td></tr>'; });
+    q('mxEndTab').innerHTML=tt?('<tr><th>'+TEAMS[tt].n+'</th><th>Turnos</th><th>Media</th></tr>'+rows):'';
+    teamsIn(d).forEach(function(x){ var hh=d.tm[x].hits||{}, k; prevAt=d.tPlay; for(k=1;k<=(d.tm[x].step||0);k++){ if(hh[k] && hh[k].at && prevAt){ if(hh[k].rt!=null) cam.push((hh[k].at-prevAt)-hh[k].rt); prevAt=hh[k].at; } } });
+  } else {
+    H=d.hits||{}; var sum=0, k=0, ss=stations(d), ag={};
+    ss.forEach(function(s){ ag[s]={c:0,rt:0,k:0}; });
+    for(n=1;n<=d.step;n++){ var hh2=H[n]; if(!hh2) continue; if(hh2.rt!=null){ sum+=hh2.rt; k++; } if(ag[hh2.s]){ ag[hh2.s].c++; if(hh2.rt!=null){ ag[hh2.s].rt+=hh2.rt; ag[hh2.s].k++; } } }
+    if(e.r==='done') tit='¡Completado!'; else if(e.r==='wrong') tit='Fallo'; else tit='Partida parada';
+    sub=(k?'<b style="font-size:22px;color:#111">Media: '+fmt(sum/k)+'</b><br>':'')+'Tiempo total: '+secs(tot)+(e.r!=='done'?' · '+d.step+' de '+total(d):'');
+    if(e.r==='wrong') sub='<span class="mx-x">Estación '+((d.st[e.s]||{}).n||'?')+': '+esc(e.msg||'fallo')+'</span><br>'+sub;
+    ss.forEach(function(s){ var a=ag[s]; rows+='<tr><td>Estación '+d.st[s].n+(s===M.sid?' *':'')+'</td><td>'+a.c+'</td><td>'+(a.k?fmt(a.rt/a.k):'--')+'</td></tr>'; });
+    q('mxEndTab').innerHTML='<tr><th>Estación</th><th>Turnos</th><th>Media</th></tr>'+rows;
+    prevAt=d.tPlay; for(n=1;n<=d.step;n++){ var h3=H[n]; if(h3 && h3.at && prevAt){ if(h3.rt!=null) cam.push((h3.at-prevAt)-h3.rt); prevAt=h3.at; } }
+  }
+  q('mxEndT').textContent=tit; q('mxEndS').innerHTML=sub;
+  var cm=cam.length?cam.reduce(function(a,b){ return a+b; },0)/cam.length:0;
+  q('mxEndNet').textContent=cam.length?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
+  q('mxAgainW').style.display=coach?'':'none';
+  view('end');
+}
+})();
+</script>
+<script>
+/* ================= MULTI · ADAPTADOR LIGHTS SPEED (v1, 2026-11-27) =================
+   Pedido por Roberto: "Normal 2" (dos luces a la vez) y Extremo (sin espera), 15 o 30. Usa las luces de la app (.grid3 .pod, .toppod).
+   - Normal 2: se encienden dos luces de la misma familia (oscura y clara); la de arriba muestra la OSCURA: pulsar la oscura.
+   - Extremo: las 9 luces encendidas con la paleta de la app (posiciones fijas); la de arriba muestra un color: pulsar esa luz.
+   Pod equivocado = fallo. Tiempo = desde que se encienden hasta pulsar (menos RT_CORR de la app). Secuencia igual para todos. */
+(function(){
+var CORR=(typeof RT_CORR==='number')?RT_CORR:30;
+(function(){ var s=document.createElement('style'); s.textContent=
+  '.lxm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:#0c0c0c;border-radius:14px;padding:14px;touch-action:none;}'
+ +'.lxm .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(86vw,52vh);}'
+ +'.lxm .toppod{width:min(24vw,15vh);}'
+ +'.lxm .lxm-t{font:800 13px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#777;}'
+ +'.lxm.idle .pod,.lxm.idle .toppod{opacity:.45;}';
+ document.head.appendChild(s); })();
+function draw(stage,cls,lab){
+  var h='<div class="lxm '+cls+'"><div class="lxm-t">'+(lab||'')+'</div><button type="button" class="toppod"></button><div class="grid3">', i;
+  for(i=0;i<9;i++) h+='<button type="button" class="pod" data-i="'+i+'"></button>';
+  stage.innerHTML=h+'</div></div>'; return stage.firstChild;
+}
+function lit(el,c){ el.style.setProperty('--pod-color',c); el.classList.add('lit'); }
+window.MPA={
+  id:'lights', name:'Lights Speed',
+  opts:function(){ return [ {k:'mo', label:'Juego', items:[['2pods','Normal 2'],['extremo','Extremo']], def:'2pods'}, {k:'n', label:'Estímulos', items:[['15','15'],['30','30']], def:'15'} ]; },
+  total:function(cfg){ return +cfg.n||15; },
+  modeTxt:function(cfg){ return (cfg.mo==='extremo'?'Extremo':'Normal 2')+' · '+(cfg.n||15); },
+  rules:function(cfg){ return cfg.mo==='extremo'?'Pulsa la luz del color que marca la de arriba.':'Se encienden dos luces: pulsa la oscura (la que marca la de arriba).'; },
+  newSet:function(cfg){
+    var n=+cfg.n||15, i, a, b, out={p:[], a:[], b:[], d:[], c:[]}, last=-1, streak=0, c;
+    for(i=0;i<n;i++){
+      if(cfg.mo==='extremo'){ do{ c=Math.floor(Math.random()*9); }while(c===last && streak>=2); if(c===last) streak++; else { last=c; streak=1; } out.c.push(c); }
+      else { a=Math.floor(Math.random()*9); do{ b=Math.floor(Math.random()*9); }while(b===a); out.p.push(Math.floor(Math.random()*TWO_PAIRS.length)); out.a.push(a); out.b.push(b); out.d.push(Math.random()<0.5?a:b); }
+    }
+    return out;
+  },
+  idle:function(stage,ctx){ draw(stage,'idle', ctx.out?'Equipo eliminado':(ctx.kind==='ind'?'Estación '+(ctx.n||''):'Espera tu turno')); },
+  active:function(stage,ctx,done){
+    var root=draw(stage,'on',''), pods=root.querySelectorAll('.pod'), top=root.querySelector('.toppod'), s=ctx.set, k=ctx.step, ext=ctx.cfg.mo==='extremo', target, i, fin=false;
+    if(ext){ for(i=0;i<9;i++) lit(pods[i],PALETTE[i]); target=s.c[k]; lit(top,PALETTE[target]); }
+    else { var pr=TWO_PAIRS[s.p[k]], dk=s.d[k], other=(dk===s.a[k])?s.b[k]:s.a[k]; lit(pods[dk],pr.dark); lit(pods[other],pr.light); lit(top,pr.dark); target=dk; }
+    var t0=performance.now();
+    function down(e){
+      var p=e.target.closest?e.target.closest('.pod'):null; if(!p || fin) return;
+      if(e.cancelable) e.preventDefault();
+      var idx=+p.getAttribute('data-i'); fin=true;
+      if(idx===target){ p.classList.remove('lit'); done({ok:true, rt:Math.max(0,performance.now()-t0-CORR)}); }
+      else done({ok:false, msg:ext?'Has pulsado otro color':'Te has equivocado de luz'});
+    }
+    root.addEventListener('pointerdown', down, {passive:false});
+    return function(){ fin=true; root.removeEventListener('pointerdown', down); };
+  }
+};
+})();
+</script>
+<!-- /RDS MULTI -->
 </body>
 </html>
