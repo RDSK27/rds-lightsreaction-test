@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v59</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v60</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2234,7 +2234,7 @@ function css(){
   '#mpx .mx-row{display:flex;align-items:center;gap:8px;}#mpx .mx-row.out{opacity:.45;}',
   '#mpx .mx-row .mx-chip{min-width:62px;text-align:center;font-size:14px;}',
   '#mpx .mx-bar{flex:1;height:26px;border:2px solid #111;border-radius:4px;background:#eee;overflow:hidden;}#mpx .mx-bar i{display:block;height:100%;}',
-  '#mpx .mx-n{font:900 24px Arial,sans-serif;min-width:1.8em;text-align:right;}',
+  '#mpx .mx-n{font:900 24px Arial,sans-serif;min-width:2.6em;text-align:right;}#mpx .mx-n small{font-size:14px;color:#777;}',
   '#mpx #mxCd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:900 150px Arial,sans-serif;color:#b03020;background:rgba(255,255,255,.6);z-index:5;pointer-events:none;}',
   '#mpx .mx-tab{border-collapse:collapse;font:700 14px Arial,sans-serif;color:#111;}',
   '#mpx .mx-tab th,#mpx .mx-tab td{padding:6px 10px;border-bottom:1px solid #bbb;text-align:center;}',
@@ -2595,7 +2595,7 @@ function result(d0, mt, team, res){
 }
 function race(d){
   var h='<div class="mx-race">', ts=teamsIn(d), tot=total(d), i, t, R;
-  for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]||{}; h+='<div class="mx-row'+(R.out?' out':'')+'">'+chip(t)+'<div class="mx-bar"><i style="width:'+Math.round(100*(R.step||0)/tot)+'%;background:'+TEAMS[t].f+'"></i></div><span class="mx-n">'+(R.out?'&#10005;':(isPts()?teamPts(d,t):(R.step||0)))+'</span></div>'; }
+  for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]||{}; h+='<div class="mx-row'+(R.out?' out':'')+'">'+chip(t)+'<div class="mx-bar"><i style="width:'+Math.round(100*(R.step||0)/tot)+'%;background:'+TEAMS[t].f+'"></i></div><span class="mx-n">'+(R.out?'&#10005;':(isPts()?teamPts(d,t):(R.step||0)+'<small>/'+tot+'</small>'))+'</span></div>'; }
   return h+'</div>';
 }
 /* ---------- fin ---------- */
@@ -2613,14 +2613,17 @@ function end(d){
     else if(e.r==='last' && W) sub=esc(W.n)+' gana porque los demás equipos han fallado';
     var ts=teamsIn(d).sort(function(a,b){ if(a===d.win) return -1; if(b===d.win) return 1; var X=d.tm[a], Y=d.tm[b]; if(!!X.out!==!!Y.out) return X.out?1:-1; return isPts()?(teamPts(d,b)-teamPts(d,a)):((Y.step||0)-(X.step||0)); });
     var cl='<div class="mx-cl">', i, t, R, f;
-    for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]; f=R.fail||{}; cl+='<div class="mx-cr">'+(i+1)+'. '+chip(t)+' <b>'+(isPts()?teamPts(d,t)+' pts':(R.step||0))+'</b>'+(R.out?' · <span class="mx-x">eliminado'+(f.msg?': '+esc(f.msg):'')+(d.pl[f.s]?' ('+esc(d.pl[f.s].ini)+')':'')+'</span>':'')+'</div>'; }
+    for(i=0;i<ts.length;i++){ t=ts[i]; R=d.tm[t]; f=R.fail||{}; cl+='<div class="mx-cr">'+(i+1)+'. '+chip(t)+' <b>'+(isPts()?teamPts(d,t)+' pts':(R.step||0)+'/'+total(d))+'</b>'+((!isPts() && R.fin && d.tPlay)?' en '+secs(R.fin-d.tPlay):'')+(R.out?' · <span class="mx-x">eliminado'+(f.msg?': '+esc(f.msg):'')+(d.pl[f.s]?' ('+esc(d.pl[f.s].ini)+')':'')+'</span>':'')+'</div>'; }
     sub+=cl+'</div>';
-    var tt=me?me.t:(d.win||ts[0]), ms=members(d,tt), agg={};
-    H=(d.tm[tt]&&d.tm[tt].hits)||{};
-    ms.forEach(function(s){ agg[s]={c:0,rt:0,k:0,p:0}; });
-    for(n in H){ var a=agg[H[n].s]; if(a){ a.c++; a.p+=(H[n].pts||0); if(H[n].rt!=null){ a.rt+=H[n].rt; a.k++; } } }
-    ms.forEach(function(s){ var a=agg[s]; rows+='<tr><td>'+esc(d.pl[s].ini||'?')+(s===M.sid?' *':'')+'</td><td>'+a.c+'</td><td>'+(isPts()?a.p:(a.k?fmt(a.rt/a.k):'--'))+'</td></tr>'; });
-    q('mxEndTab').innerHTML=tt?('<tr><th>'+TEAMS[tt].n+'</th><th>Turnos</th><th>'+(isPts()?'Puntos':'Media')+'</th></tr>'+rows):'';
+    /* 28-nov (Roberto): los jugadores de TODOS los equipos, no solo el ganador */
+    ts.forEach(function(tt){
+      var ms=members(d,tt), agg={}, Ht=(d.tm[tt]&&d.tm[tt].hits)||{}, tk=0, tr=0;
+      ms.forEach(function(s){ agg[s]={c:0,rt:0,k:0,p:0}; });
+      for(n in Ht){ var a=agg[Ht[n].s]; if(a){ a.c++; a.p+=(Ht[n].pts||0); if(Ht[n].rt!=null){ a.rt+=Ht[n].rt; a.k++; tr+=Ht[n].rt; tk++; } } }
+      rows+='<tr><th style="text-align:left">'+chip(tt)+'</th><th>Turnos</th><th>'+(isPts()?teamPts(d,tt)+' pts':(tk?'Media '+fmt(tr/tk):'Media'))+'</th></tr>';
+      ms.forEach(function(s){ var a=agg[s]; rows+='<tr><td>'+esc(d.pl[s].ini||'?')+(s===M.sid?' *':'')+'</td><td>'+a.c+'</td><td>'+(isPts()?a.p:(a.k?fmt(a.rt/a.k):'--'))+'</td></tr>'; });
+    });
+    q('mxEndTab').innerHTML=rows;
     teamsIn(d).forEach(function(x){ var hh=d.tm[x].hits||{}, k; prevAt=d.tPlay; for(k=1;k<=(d.tm[x].step||0);k++){ if(hh[k] && hh[k].at && prevAt){ if(hh[k].rt!=null) cam.push((hh[k].at-prevAt)-hh[k].rt); prevAt=hh[k].at; } } });
   } else {
     H=d.hits||{}; var sum=0, k=0, ss=stations(d), ag={}, pt=0;
