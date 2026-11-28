@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v58</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v59</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2421,7 +2421,7 @@ function total(d){ return A().total(d.cfg||{}); }
 function surpW(cfg){ var n=A().total(cfg||{}), w=[], i; for(i=0;i<n;i++) w.push(Math.round(SURP_MIN+Math.random()*(SURP_MAX-SURP_MIN))); return w; }
 /* SORPRESA (27-nov, Roberto: Reaction, Processing 1-3, Ball, Lights): nadie sabe a que movil le toca. Sin marco ni pitido; el movil activo
    se ve igual que los demas (idle) durante una espera al azar SURP_MIN-SURP_MAX y entonces aparece el estimulo de golpe. */
-var SURP_MIN=300, SURP_MAX=1000;   /* 28-nov (Roberto): antes 1000-3000 ms; los turnos se hacian largos en grupos */
+var SURP_MIN=300, SURP_MAX=700;   /* 28-nov (Roberto): 1000-3000 -> 300-1000 -> 300-700 ms; los turnos se hacian largos en grupos */
 function isPts(){ return A().metric==='pts'; }   /* resultado por PUNTOS (p. ej. 900): Individual = suma; Grupos = todos terminan y gana quien mas suma */
 function teamPts(d,t){ var H=(d.tm&&d.tm[t]&&d.tm[t].hits)||{}, k, s=0; for(k in H) s+=(H[k].pts||0); return s; }
 function modeTxt(d){ return (d.kind==='grp'?'Grupos':'Individual')+' · '+(A().modeTxt?A().modeTxt(d.cfg||{}):''); }
