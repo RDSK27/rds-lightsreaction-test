@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v68</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v69</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2393,7 +2393,7 @@ function onClick(e){
   if(a==='join'){ msg('mxJoinErr',''); view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }
   if(a==='docreate') return create();
   if(a==='dojoin') return join();
-  if(a==='start') return start();
+  if(a==='start'){ if(M.view==='lobby' && !M.canStart){ var li=q('mxLInfo'); li.style.color='#b03020'; sndFail(); return; } return start(); }
   if(a==='stop') return stopGame();
   if(a==='leave') return leave();
   if(a==='move') return move(b.getAttribute('data-sid'));
@@ -2563,7 +2563,7 @@ function lobby(d){
     ok=ss.length>=2;
   }
   q('mxLList').innerHTML=h;
-  q('mxStartW').style.display=coach?'':'none'; q('mxStart').disabled=!ok;
+  q('mxStartW').style.display=coach?'':'none'; M.canStart=ok; q('mxLInfo').style.color='';   /* 29-nov (Roberto): Start siempre con el mismo aspecto que Seguir (sin apagarlo); si faltan equipos, se avisa al pulsar */
   view('lobby');
 }
 function move(sid){
