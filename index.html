@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v63</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v64</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2199,6 +2199,7 @@ function css(){
   '#mpx .mx-ath input,#mpx .mx-ath select{height:46px;border-radius:8px;background:#fff;border:3px solid #111;color:#111;}',
   '#mpx .mx-ath input{width:110px;font:900 22px Arial,sans-serif;letter-spacing:.2em;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;}',
   '#mpx .mx-ath select{flex:1;min-width:0;font:900 13px Arial,sans-serif;padding:0 8px;}',
+  '#mpx .mx-go{flex:none;width:100%;max-width:260px;height:54px;border:0;border-radius:12px;cursor:pointer;color:#fff;font:900 18px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:radial-gradient(circle at 35% 30%,#5a5a5a 0%,#222 45%,#000 100%);border-top:4px solid #b03020;box-shadow:0 5px 12px rgba(0,0,0,.45);}#mpx .mx-go:active{transform:translateY(2px);}',
   '#mpx .mx-err{font:700 13px Arial,sans-serif;color:#b03020;min-height:1em;text-align:center;}',
   '#mpx .mx-rbrow{display:flex;justify-content:center;margin-top:auto;padding-top:6px;}',
   '#mpx .mx-rb{width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(#fff,#9a9a9a,#e8e8e8,#5a5a5a,#fff,#8a8a8a,#dcdcdc,#666,#fff);box-shadow:0 5px 12px rgba(0,0,0,.55);}',
@@ -2286,6 +2287,7 @@ function css(){
   '#mpx .mr-ln{flex:1;min-height:0;display:flex;padding:0 10px;position:relative;background:repeating-linear-gradient(90deg,#262626 0 2px,#2c2c2c 2px 5px);}',
   '#mpx .mr-fin{position:absolute;left:10px;right:10px;top:36px;height:5px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.55);z-index:1;}',
   '#mpx .mr-flag{position:absolute;left:0;right:0;top:16px;text-align:center;font:900 10px Arial,sans-serif;letter-spacing:.34em;color:#ddd;}',
+  '#mpx .mr-need{display:none;position:absolute;left:10px;right:10px;height:3px;background:#ffd34d;box-shadow:0 0 8px #ffd34d;z-index:1;}#mpx .mr-need span{position:absolute;right:0;top:-16px;font:900 10px Arial,sans-serif;letter-spacing:.1em;color:#ffd34d;}',
   '#mpx .mr-st{position:absolute;left:10px;right:10px;bottom:60px;height:2px;background:rgba(255,255,255,.35);z-index:1;}',
   '#mpx .mr-l{flex:1;min-width:0;position:relative;border-left:2px dashed rgba(255,255,255,.3);}#mpx .mr-l:last-child{border-right:2px dashed rgba(255,255,255,.3);}',
   '#mpx .mr-trk{position:absolute;left:0;right:0;top:41px;bottom:62px;}',
@@ -2348,9 +2350,9 @@ function build(){
    +'<div class="mx-v" id="mxV_create">'+hdr('menu','Crear sala')+'<div class="mx-pb" id="mxCreate"></div></div>'
    +'<div class="mx-v" id="mxV_join">'+hdr('menu','Unirme')+'<div class="mx-pb">'
     +'<div class="mx-ttl" style="font-size:26px;margin-top:8px">C&oacute;digo<small>Te lo da el entrenador o tu capit&aacute;n</small></div>'
-    +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
-    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div>'
-    +'<div class="mx-err" id="mxJoinErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dojoin">Entrar</button></div></div></div></div>'
+    +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
+    +'<button type="button" class="mx-go" data-a="dojoin">Entrar</button><div class="mx-err" id="mxJoinErr"></div>'
+    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" enterkeyhint="go" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div></div></div>'
    +'<div class="mx-v" id="mxV_lobby">'+hdr('leave','Sala')+'<div class="mx-pb">'
     +'<div class="mx-p" id="mxLCodeL">C&oacute;digo de la sala</div><div class="mx-code" id="mxLCode"></div><div class="mx-h" id="mxLHead"></div><div class="mx-mode" id="mxLMode"></div>'
     +'<div id="mxLList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div><div class="mx-p" id="mxLInfo"></div>'
@@ -2362,7 +2364,8 @@ function build(){
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
   var c=q('mxCode');
-  c.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); if(this.value.length===4){ try{ q('mxIni').focus(); }catch(e){} } });
+  c.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); if(this.value.length===4 && !q('mxIni').value){ try{ q('mxIni').focus(); }catch(e){} } });   /* con las iniciales ya puestas se queda aqui: Entrar esta justo debajo */
+  [c, q('mxIni')].forEach(function(el){ el.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); join(); } }); });   /* tecla Ir/Intro del teclado = Entrar */
   c.addEventListener('focus',otp); c.addEventListener('blur',otp);
   var ad=q('mxAdm'); ad.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); msg('mxAdmErr',''); if(this.value.length===4) admin(); }); ad.addEventListener('focus',otp); ad.addEventListener('blur',otp);
   q('mxIni').addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
@@ -2421,18 +2424,18 @@ function leave(){   /* Salir: el entrenador cierra (borra) la sala; un jugador/e
   else tr.tx(c,function(d){ if(!d || d.state!=='lobby') return null; var u={}; if(d.kind==='grp'){ if(!d.pl||!d.pl[sid]) return null; u['pl.'+sid]='__DEL__'; } else { if(!d.st||!d.st[sid]) return null; u['st.'+sid]='__DEL__'; } return u; }).catch(function(){});
 }
 /* ---------- crear sala ---------- */
-function defaults(){ var o=A().opts(M.kind)||[], cfg={}; o.forEach(function(r){ cfg[r.k]=String(r.def!=null?r.def:r.items[0][0]); }); M.cfg=cfg; }
+function defaults(){ if(A().grpOnly) M.kind='grp'; var o=A().opts(M.kind)||[], cfg={}; o.forEach(function(r){ cfg[r.k]=String(r.def!=null?r.def:r.items[0][0]); }); M.cfg=cfg; }
 function seg(k,items,cur){ return '<div class="mx-seg">'+items.map(function(it){ return '<button type="button" data-k="'+k+'" data-v="'+esc(it[0])+'" class="'+(String(cur)===String(it[0])?'on':'')+'">'+esc(it[1])+'</button>'; }).join('')+'</div>'; }
 function drawCreate(){
   var g=M.kind==='grp', h='', t, o=A().opts(M.kind)||[];
   var keepIni=q('mxAthIni')?q('mxAthIni').value:homeIni(), keepSp=q('mxAthSp')?q('mxAthSp').value:((homeSport()||{}).value||'');
   h+='<div class="mx-card"><div class="mx-lbl">Modalidad</div><div class="mx-tiles">'
-    +'<button type="button" data-k="kind" data-v="ind" class="'+(g?'':'on')+'">'+ICO_IND+'<b>Individual</b><span>1 deportista &middot; varias estaciones</span></button>'
+    +(A().grpOnly?'':'<button type="button" data-k="kind" data-v="ind" class="'+(g?'':'on')+'">'+ICO_IND+'<b>Individual</b><span>1 deportista &middot; varias estaciones</span></button>')
     +'<button type="button" data-k="kind" data-v="grp" class="'+(g?'on':'')+'"><span class="mx-chips"><i style="background:#b03020"></i><i style="background:#1f5fbf"></i><i style="background:#1e8a3c"></i><i style="background:#f4f4f2"></i></span><b>Grupos</b><span>Equipos en carrera</span></button></div>';
   if(g){ h+='<div class="mx-lbl">Equipos &middot; nombre opcional</div>'+seg('nT',[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-tn">'; for(t=1;t<=M.nT;t++) h+='<input type="text" data-tn="'+t+'" maxlength="10" autocomplete="off" placeholder="'+TEAMS[t].n+'" value="'+esc(M.tn[t]||'')+'" style="border-left-color:'+(t===4?'#d0d0d0':TEAMS[t].c)+'" aria-label="Nombre del equipo '+TEAMS[t].n+'">'; h+='</div>'; }
   o.forEach(function(r){ h+='<div class="mx-lbl">'+esc(r.label)+'</div>'+seg(r.k,r.items,M.cfg[r.k]); });
   var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
-  h+='<div class="mx-hint">'+(g?'Fallo = equipo eliminado. ':'Un fallo termina. ')+esc(rl)+'</div></div>';
+  h+='<div class="mx-hint">'+(g?(isEnd()?'Fallo = el equipo se queda con lo completado. ':'Fallo = equipo eliminado. '):'Un fallo termina. ')+esc(rl)+'</div></div>';
   h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['est',g?'Juego (Rojo)':'Participa'],['dir','Solo dirijo']],M.role0);
   if(!(g && M.role0==='dir')){
     h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
@@ -2458,6 +2461,7 @@ function create(){
 }
 /* ---------- unirse ---------- */
 function join(){
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}   /* se quita el teclado */
   var code=(q('mxCode').value||'').replace(/\D/g,''), sid=M.sid;
   if(code.length!==4){ msg('mxJoinErr','Escribe el código de 4 cifras.'); return; }
   msg('mxJoinErr','Uniendo...');
@@ -2497,6 +2501,19 @@ var SURP_MIN=300, SURP_MAX=700;   /* 28-nov (Roberto): 1000-3000 -> 300-1000 -> 
 /* 28-nov (Roberto): en SORPRESA la espera es 0 (la sorpresa es el DONDE: nunca le toca dos veces seguidas al mismo), SALVO si son solo 2
    (equipo de 2 o Individual con 2 estaciones): ahi el siguiente seria siempre el otro, asi que hay espera al azar y puede repetir el mismo. */
 function pair(d,team){ return d.kind==='grp' ? members(d,team).length===2 : stations(d).length===2; }
+/* 28-nov (Roberto, memorias): MPA.endless = HASTA QUE FALLEN (cadena). Fallo = el equipo se queda con lo completado; los demas siguen.
+   Si solo queda uno y supera a todos los eliminados, gana en ese momento; si fallan todos, gana el que mas lleva y, a igualdad, el que
+   llego ANTES a esa marca. MPA.shown(step) = numero que se ensena (p. ej. cartas de la cadena completada). MPA.grpOnly = sin Individual. */
+function isEnd(){ return !!A().endless; }
+function shown(st){ st=st||0; return A().shown?A().shown(st):st; }
+function unitTxt(){ return A().unit||'aciertos'; }
+function stepAt(r,x){ var T0=r.tm[x]||{}, h=T0.hits&&T0.hits[T0.step]; return (h&&h.at)||0; }
+function bestTeam(r, extra){   /* extra = {t, step, at} para contar ya lo que se esta escribiendo */
+  var b=0, bs=-1, ba=Infinity;
+  teamsIn(r).forEach(function(x){ var st=(r.tm[x]||{}).step||0, at=stepAt(r,x); if(extra && extra.t===x){ st=extra.step; at=extra.at; } if(!at) at=Infinity;
+    if(st>bs || (st===bs && at<ba)){ bs=st; ba=at; b=x; } });
+  return b;
+}
 function isPts(){ return A().metric==='pts'; }   /* resultado por PUNTOS (p. ej. 900): Individual = suma; Grupos = todos terminan y gana quien mas suma */
 function teamPts(d,t){ var H=(d.tm&&d.tm[t]&&d.tm[t].hits)||{}, k, s=0; for(k in H) s+=(H[k].pts||0); return s; }
 function modeTxt(d){ return (d.kind==='grp'?'Grupos':'Individual')+' · '+(A().modeTxt?A().modeTxt(d.cfg||{}):''); }
@@ -2582,7 +2599,28 @@ function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null 
   if(d.kind==='grp'){ var me=d.pl&&d.pl[M.sid]; if(!me) return null; var R=d.tm[me.t]||{}; return (!R.out && R.active===M.sid && R.step<total(d))?{step:R.step, team:me.t}:null; }
   return (d.active===M.sid && d.step<total(d))?{step:d.step, team:0}:null;
 }
-function ctxOf(d,step,team){ return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round}; }
+/* 28-nov: ctx.hits (aciertos ya hechos: hits[n] = turno n-1, {s, rt, pts, x}) y ctx.names (sid -> INI o 'E1') para que el adaptador pueda
+   pintar lo que van haciendo los demas (p. ej. 900: la rejilla de 9 con el resultado de cada ejercicio) */
+function ctxOf(d,step,team){ var nm={}, k; if(d.kind==='grp'){ for(k in (d.pl||{})) nm[k]=d.pl[k].ini||'?'; } else { for(k in (d.st||{})) nm[k]='E'+d.st[k].n; }
+  return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round,
+    hits:(d.kind==='grp'?((d.tm&&d.tm[team]&&d.tm[team].hits)||{}):(d.hits||{})), names:nm,
+    act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), pg:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).pg||null):null)}; }
+/* 28-nov: el movil al que le toca puede publicar su PROGRESO dentro del turno (p. ej. cartas acertadas de la cadena) para que lo vean
+   sus companeros: window.mpProgress(n) -> tm.<equipo>.pg = {s: turno, n} (los demas lo reciben en idleUpd como ctx.pg) */
+window.mpTurnOn=function(){ var P=q('mxPlay'); if(P) P.classList.add('on'); sndOn(); };
+window.mpProgress=function(n){
+  var d=M.d, me=d&&d.pl&&d.pl[M.sid]; if(!d || d.kind!=='grp' || !me) return;
+  var t=me.t, st=(d.tm[t]||{}).step;
+  T().tx(M.code,function(r){ if(!r || r.state!=='play') return null; var X=r.tm&&r.tm[t]; if(!X || X.out || X.active!==M.sid || X.step!==st) return null; var u={}; u['tm.'+t+'.pg']={s:st, n:n}; return u; }).catch(function(){});
+};
+/* 28-nov (Roberto, 900): con MPA.fair el siguiente turno va a quien MENOS turnos lleva (al azar entre ellos, sin repetir seguido): en una vuelta
+   juegan todos antes de que nadie repita; si hay mas jugadores que turnos, alguno se queda sin jugar */
+function nextFair(list, hits, sid){
+  var c={}, k; list.forEach(function(x){ c[x]=0; }); for(k in (hits||{})) if(c[hits[k].s]!=null) c[hits[k].s]++; if(c[sid]!=null) c[sid]++;
+  var o=list.filter(function(x){ return x!==sid; }); if(!o.length) o=list.slice();
+  var mn=Math.min.apply(null, o.map(function(x){ return c[x]; })); o=o.filter(function(x){ return c[x]===mn; });
+  return o[Math.floor(Math.random()*o.length)];
+}
 function play(d){
   view('play');
   var coach=M.role==='coach', P=q('mxPlay'), playing=d.state==='play', tot=total(d), i;
@@ -2594,7 +2632,7 @@ function play(d){
   var part, team=0;
   if(d.kind==='grp'){
     var me=d.pl&&d.pl[M.sid], ts=teamsIn(d), mini='';
-    for(i=0;i<ts.length;i++) mini+=chip(ts[i], esc(tname(d,ts[i]).charAt(0))+' '+(d.tm[ts[i]].out?'&#10005;':d.tm[ts[i]].step))+' ';
+    for(i=0;i<ts.length;i++) mini+=chip(ts[i], esc(tname(d,ts[i]).charAt(0))+' '+(d.tm[ts[i]].out?'&#10005;':shown(d.tm[ts[i]].step)))+' ';
     q('mxProg').innerHTML=mini; part=!!me;
     if(me){ team=me.t; P.style.setProperty('--mxc',TEAMS[team].f); q('mxWho').innerHTML=chip(team, esc(tname(d,team))+' · '+esc(me.ini||'?')); }
     else race(d);
@@ -2610,7 +2648,7 @@ function play(d){
   if(mt){
     var key=d.round+':'+(team||0)+':'+mt.step;
     if(M.turnKey!==key){
-      endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise){ P.classList.add('on'); sndOn(); }
+      endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
       var cx=ctxOf(d,mt.step,team), doneCalled=false;
       var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, res||{}); };
       if(A().surprise){   /* se ve como los demas moviles y, tras la espera, el estimulo de golpe */
@@ -2625,7 +2663,9 @@ function play(d){
   if(M.turnKey) endTurn();
   var R=d.kind==='grp'?(d.tm[team]||{}):null, step=R?R.step:d.step;
   var ik=d.round+':'+d.state+':'+step+':'+(R&&R.out?'x':'')+':'+(d.kind==='grp'?R.active:d.active);
-  if(M.idleKey!==ik){ M.idleKey=ik; var c2=ctxOf(d,step,team); c2.out=!!(R&&R.out); c2.fin=!!(R && (R.step||0)>=total(d)); c2.playing=playing; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
+  var c2=ctxOf(d,step,team); c2.out=!!(R&&R.out); c2.fin=!!(R && (R.step||0)>=total(d)); c2.playing=playing;
+  if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
+  else if(A().idleUpd){ try{ A().idleUpd(stage,c2); }catch(e){ console.warn(e); } }   /* cambios sin nuevo turno (p. ej. progreso del que responde) */
 }
 function result(d0, mt, team, res){
   var sid=M.sid, code=M.code, step0=mt.step;
@@ -2636,19 +2676,30 @@ function result(d0, mt, team, res){
       var tot=A().total(r.cfg||{}), u={}, p, o, m;
       if(r.kind==='grp'){
         var R=r.tm&&r.tm[team]; if(!R || R.out || R.active!==sid || R.step!==step0) return null;
-        p='tm.'+team+'.'; u[p+'step']=step0+1; u[p+'prev']=sid; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts)};
+        p='tm.'+team+'.'; u[p+'step']=step0+1; u[p+'prev']=sid; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)};
+        if(isEnd()){
+          var others=teamsIn(r).filter(function(x){ return x!==team; }), alive0=others.filter(function(x){ return !r.tm[x].out; }), mxOut=-1;
+          others.forEach(function(x){ if(r.tm[x].out) mxOut=Math.max(mxOut, r.tm[x].step||0); });
+          if(!alive0.length && others.length && step0+1>mxOut){ u[p+'fin']='__TS__'; u.state='end'; u.win=team; u.end={r:'chain', at:'__TS__'}; }
+          else if(step0+1>=tot){ u[p+'fin']='__TS__'; u.state='end'; u.win=bestTeam(r,{t:team, step:step0+1, at:Date.now()}); u.end={r:'chain', at:'__TS__'}; }
+          else u[p+'active']=A().fair?nextFair(members(r,team), R.hits, sid):members(r,team).filter(function(x){ return x!==sid; })[0]||sid;
+          u[p+'pg']='__DEL__';
+          return u;
+        }
         if(step0+1>=tot && isPts()){   /* por puntos: este equipo termina y espera; al terminar todos gana el que mas suma (empate: el que antes termino) */
           u[p+'fin']='__TS__';
           var rest=teamsIn(r).filter(function(x){ return x!==team && !r.tm[x].out && !r.tm[x].fin; });
           if(!rest.length){ var best=0, bp=-1, bf=Infinity; teamsIn(r).forEach(function(x){ if(r.tm[x].out) return; var pp=teamPts(r,x)+(x===team?(res.pts||0):0), ff=(x===team)?Infinity:(r.tm[x].fin||Infinity); if(pp>bp || (pp===bp && ff<bf)){ bp=pp; bf=ff; best=x; } }); u.state='end'; u.win=best; u.end={r:'pts', at:'__TS__'}; }
         }
         else if(step0+1>=tot){ u[p+'fin']='__TS__'; u.state='end'; u.win=team; u.end={r:'done', at:'__TS__'}; }
+        else if(A().fair) u[p+'active']=nextFair(members(r,team), R.hits, sid);
         else { m=members(r,team); o=(A().surprise && m.length===2)?m:m.filter(function(x){ return x!==sid; }); if(!o.length) o=m; u[p+'active']=o[Math.floor(Math.random()*o.length)]; }
         return u;
       }
       if(r.active!==sid || r.step!==step0) return null;
-      u.step=step0+1; u.prev=sid; u['hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts)};
+      u.step=step0+1; u.prev=sid; u['hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)};
       if(step0+1>=tot){ u.state='end'; u.end={r:'done', at:'__TS__'}; }
+      else if(A().fair) u.active=nextFair(stations(r), r.hits, sid);
       else { o=(A().surprise && stations(r).length===2)?stations(r):stations(r).filter(function(x){ return x!==sid; }); u.active=o[Math.floor(Math.random()*o.length)]; }
       return u;
     }).catch(function(){ M.busy=false; });
@@ -2661,6 +2712,12 @@ function result(d0, mt, team, res){
         var R=r.tm&&r.tm[team]; if(!R || R.out) return null;
         var p='tm.'+team+'.'; u[p+'out']=true; u[p+'fail']={s:sid, msg:res.msg||'Fallo', at:'__TS__'};
         var alive=teamsIn(r).filter(function(x){ return x!==team && !r.tm[x].out; });
+        if(isEnd()){
+          var mo=R.step||0; teamsIn(r).forEach(function(x){ if(x!==team && r.tm[x].out) mo=Math.max(mo, r.tm[x].step||0); });
+          if(!alive.length){ u.state='end'; u.win=bestTeam(r); u.end={r:'chain', at:'__TS__'}; }
+          else if(alive.length===1 && (r.tm[alive[0]].step||0)>mo){ u.state='end'; u.win=alive[0]; u.end={r:'chain', at:'__TS__'}; }
+          return u;
+        }
         if(alive.length<=1){ u.state='end'; u.win=alive.length?alive[0]:0; u.end={r:'last', at:'__TS__'}; }
         return u;
       }
@@ -2673,12 +2730,12 @@ function result(d0, mt, team, res){
    directo, lider con aro dorado, distancia al lider, carril ELIMINADO, cinta de avisos y, al acabar, el ganador; al tocar, los resultados. */
 function rcVal(d,t){ return isPts()?teamPts(d,t):((d.tm[t]||{}).step||0); }
 function rcAt(d,t){ var R=d.tm[t]||{}, h=R.hits&&R.hits[R.step]; return (h&&h.at)||0; }
-function rcOrder(d,ts){ return ts.slice().sort(function(a,b){ var X=d.tm[a]||{}, Y=d.tm[b]||{}; if(!!X.out!==!!Y.out) return X.out?1:-1; return (rcVal(d,b)-rcVal(d,a))||(rcAt(d,a)-rcAt(d,b)); }); }
+function rcOrder(d,ts){ return ts.slice().sort(function(a,b){ var X=d.tm[a]||{}, Y=d.tm[b]||{}; if(!isEnd() && !!X.out!==!!Y.out) return X.out?1:-1; return (rcVal(d,b)-rcVal(d,a))||((rcAt(d,a)||Infinity)-(rcAt(d,b)||Infinity))||(a-b); }); }
 function rcSay(txt,col){ var o=q('mrTk'); if(!o) return; var s=document.createElement('span'); s.id='mrTk'; s.textContent=txt; if(col) s.style.color=col; o.parentNode.replaceChild(s,o); }
 function rcBuild(d,ts,key){
   var tot=total(d), h='<div class="mr"><div class="mr-top"><span class="mr-live" id="mrLive"><i></i><span>EN DIRECTO</span></span><span class="mr-code">Sala '+esc(M.code.slice(1))+'</span><button type="button" class="mr-x" data-a="stop" aria-label="Parar">&#10005;</button></div>'
-    +'<div class="mr-clk"><small>TIEMPO DE CARRERA</small><b id="mrClk">0,0<span>s</span></b><div class="mr-meta">'+(isPts()?'Meta: '+tot+' ejercicios &middot; gana quien m&aacute;s suma':'Meta: '+tot+' aciertos')+'</div></div>'
-    +'<div class="mr-ln'+(ts.length>=4?' n4':'')+'"><div class="mr-fin"></div><div class="mr-flag">META</div><div class="mr-st"></div>';
+    +'<div class="mr-clk"><small>TIEMPO DE CARRERA</small><b id="mrClk">0,0<span>s</span></b><div class="mr-meta">'+(isEnd()?'Hasta que fallen &middot; '+esc(unitTxt()):(isPts()?'Meta: '+tot+' ejercicios &middot; gana quien m&aacute;s suma':'Meta: '+tot+' aciertos'))+'</div></div>'
+    +'<div class="mr-ln'+(ts.length>=4?' n4':'')+'">'+(isEnd()?'<div class="mr-need" id="mrNeed"><span></span></div>':'<div class="mr-fin"></div><div class="mr-flag">META</div>')+'<div class="mr-st"></div>';
   ts.forEach(function(t){ var X=TEAMS[t];
     h+='<div class="mr-l" id="mrL'+t+'"><span class="mr-gap" id="mrG'+t+'"></span><span class="mr-xo">ELIMINADO</span><div class="mr-trk"><div class="mr-tr" id="mrR'+t+'" style="background:linear-gradient(0deg,'+X.l+'33,'+X.l+')"></div>'
       +'<div class="mr-tok" id="mrT'+t+'"><div style="background:radial-gradient(circle at 35% 30%,'+X.l+' 0%,'+X.c+' 55%,#000 140%);color:'+X.t+'">0</div></div></div>'
@@ -2704,24 +2761,35 @@ function race(d){
   if(!M.rc || M.rc.key!==key) rcBuild(d,ts,key);
   var R=M.rc, ord=rcOrder(d,ts), lead=ord[0], LD=d.tm[lead]||{}, mx=0;
   R.tot=tot;
+  if(isEnd()){ var smx=0; ts.forEach(function(t){ smx=Math.max(smx, shown((d.tm[t]||{}).step)); }); R.tot=Math.max(8, smx+3); }   /* hasta que fallen: escala que crece */
   ord.forEach(function(t,i){
     var S=d.tm[t]||{}, st=Math.min(S.step||0,tot), tk=q('mrT'+t), pe=q('mrP'+t);
     if(st>mx) mx=st;
-    R.tg[t]=st;
-    tk.firstChild.textContent=S.out?'✕':st;
+    R.tg[t]=isEnd()?shown(st):st;
+    tk.firstChild.textContent=(S.out && !isEnd())?'✕':(isEnd()?shown(st):st);
     tk.classList.toggle('lead', t===lead && !S.out && rcVal(d,t)>0); tk.classList.toggle('out',!!S.out);
     q('mrL'+t).classList.toggle('out',!!S.out);
-    pe.innerHTML=S.out?'--':(i+1)+'<sup>&ordm;</sup>'; pe.className='mr-pos'+(i===0&&!S.out?' p1':'');
-    q('mrG'+t).textContent=isPts()?(S.out?'':teamPts(d,t)+' pts'):((S.out||t===lead||LD.out||(LD.step||0)===st)?'':'-'+((LD.step||0)-st));
+    pe.innerHTML=(S.out && !isEnd())?'--':(i+1)+'<sup>&ordm;</sup>'; pe.className='mr-pos'+(i===0&&(!S.out||isEnd())?' p1':'');
+    q('mrG'+t).textContent=isPts()?(S.out?'':teamPts(d,t)+' pts'):(isEnd()?((t===lead||(LD.step||0)===st)?'':'-'+((LD.step||0)-st)):((S.out||t===lead||LD.out||(LD.step||0)===st)?'':'-'+((LD.step||0)-st)));
   });
+  /* hasta que fallen: si solo queda un equipo en juego y va por detras, linea dorada con lo que necesita para ganar */
+  var nd=q('mrNeed');
+  if(nd){ var al=ts.filter(function(t){ return !(d.tm[t]||{}).out; }), mo=-1;
+    ts.forEach(function(t){ if((d.tm[t]||{}).out) mo=Math.max(mo,(d.tm[t]||{}).step||0); });
+    if(d.state==='play' && al.length===1 && mo>=0 && ((d.tm[al[0]]||{}).step||0)<=mo){
+      var need=shown(mo+1), tk0=q('mrT'+al[0]), hh=tk0?tk0.parentNode.clientHeight-46:0;
+      nd.style.display='block'; nd.style.bottom=(62+(need/(R.tot||1))*hh+23)+'px'; nd.firstChild.textContent=need+' PARA GANAR';
+      R.need={t:al[0], n:need};
+    } else { nd.style.display='none'; R.need=null; }
+  }
   /* cinta de avisos: comparando con la vez anterior */
   var P=R.prev, msgd=false;
   if(d.state==='count' && R.st!=='count'){ rcSay('Preparados...'); msgd=true; }
-  if(d.state==='play' && R.st!=='play' && !P){ rcSay('¡Salida!'); msgd=true; }
+  if(d.state==='play' && R.st!=='play' && (!P || R.st==='count')){ rcSay('¡Salida!'); msgd=true; }
   if(P && d.state==='play'){
-    ts.forEach(function(t){ var S=d.tm[t]||{}; if(!msgd && S.out && !P.out[t]){ var f=S.fail||{}, w=d.pl&&d.pl[f.s]; rcSay(tname(d,t)+' eliminado'+(w?' · fallo de '+w.ini:''),'#e84030'); msgd=true; } });
+    ts.forEach(function(t){ var S=d.tm[t]||{}; if(!msgd && S.out && !P.out[t]){ var f=S.fail||{}, w=d.pl&&d.pl[f.s]; rcSay(tname(d,t)+(isEnd()?' falla con '+shown(S.step)+(R.need?' · '+tname(d,R.need.t)+' necesita '+R.need.n:''):' eliminado'+(w?' · fallo de '+w.ini:'')),'#e84030'); msgd=true; } });
     if(!msgd && P.lead && lead!==P.lead && !LD.out && rcVal(d,lead)>rcVal(d,P.lead)){ rcSay(tname(d,lead)+' adelanta a '+tname(d,P.lead), TEAMS[lead].l); msgd=true; }
-    if(!msgd && !R.said3 && !isPts() && tot>5 && mx>=tot-3){ R.said3=true; rcSay('¡Últimos 3! '+tname(d,lead)+' en cabeza','#ffd34d'); }
+    if(!msgd && !R.said3 && !isPts() && !isEnd() && tot>5 && mx>=tot-3){ R.said3=true; rcSay('¡Últimos 3! '+tname(d,lead)+' en cabeza','#ffd34d'); }
   }
   var po={}; ts.forEach(function(t){ po[t]=!!(d.tm[t]||{}).out; });
   R.prev={lead:lead, out:po}; R.st=d.state;
@@ -2738,6 +2806,7 @@ function raceFin(d){
   var lv=q('mrLive'); if(lv){ lv.classList.add('off'); lv.lastChild.textContent='FINAL'; }
   if(ms) q('mrClk').innerHTML=(ms/1000).toFixed(1).replace('.',',')+'<span>s</span>';
   if(e.r==='done'){ sub=total(d)+' aciertos en '+secs(ms); rcSay('¡META! '+wn+' '+total(d)+'/'+total(d)+' en '+secs(ms), W.l); }
+  else if(e.r==='chain'){ var ws=shown((d.tm[d.win]||{}).step); sub=ws+' '+unitTxt(); rcSay(wn+' gana con '+ws+' '+unitTxt(), W.l); }
   else if(e.r==='pts'){ sub=teamPts(d,d.win)+' puntos'; rcSay(wn+' gana con '+teamPts(d,d.win)+' puntos', W.l); }
   else { sub='Los demás equipos han fallado'; rcSay(wn+' gana: los demás, eliminados', W.l); }
   q('mrBn').innerHTML='<div class="mr-medal"><div style="background:radial-gradient(circle at 35% 30%,'+W.l+' 0%,'+W.c+' 55%,#000 140%);color:'+W.t+'">1&ordm;</div></div>'
@@ -2758,17 +2827,18 @@ function end(d){
        banda del color a todo el alto, jugadores en 2 columnas de mejor a peor media, iniciales destacadas y "turnos · media" pequeno al lado */
     var me=d.pl&&d.pl[M.sid], W=d.win?TEAMS[d.win]:null, wn=d.win?tname(d,d.win):'', tt0=total(d);
     if(e.r==='stop') tit='Partida parada'; else if(me && d.win===me.t) tit='¡Habéis ganado!'; else if(me) tit=W?('Gana '+wn):'Sin ganador'; else tit='Resultados';
-    var ts=teamsIn(d).sort(function(a,b){ if(a===d.win) return -1; if(b===d.win) return 1; var X=d.tm[a], Y=d.tm[b]; if(!!X.out!==!!Y.out) return X.out?1:-1; return isPts()?(teamPts(d,b)-teamPts(d,a)):((Y.step||0)-(X.step||0)); });
+    var ts=teamsIn(d).sort(function(a,b){ if(a===d.win) return -1; if(b===d.win) return 1; var X=d.tm[a], Y=d.tm[b]; if(isEnd()) return ((Y.step||0)-(X.step||0))||((stepAt(d,a)||Infinity)-(stepAt(d,b)||Infinity)); if(!!X.out!==!!Y.out) return X.out?1:-1; return isPts()?(teamPts(d,b)-teamPts(d,a)):((Y.step||0)-(X.step||0)); });
     sub='<div class="mq-md">'+esc(modeTxt(d))+'</div><div class="mq-lg">JUGADOR &nbsp; turnos &middot; '+(isPts()?'puntos':'media')+'</div><div class="mq-ls">';
     ts.forEach(function(t,i){
       var X=TEAMS[t], R=d.tm[t]||{}, f=R.fail||{}, ms=members(d,t), agg={}, Ht=R.hits||{}, tk=0, tr=0, big, k2;
       ms.forEach(function(s){ agg[s]={c:0,rt:0,k:0,p:0}; });
       for(k2 in Ht){ var a=agg[Ht[k2].s]; if(a){ a.c++; a.p+=(Ht[k2].pts||0); if(Ht[k2].rt!=null){ a.rt+=Ht[k2].rt; a.k++; tr+=Ht[k2].rt; tk++; } } }
-      if(isPts()) big=(R.out?'<span style="color:#e84030">ELIM.</span>':teamPts(d,t))+'<small>'+(R.out?teamPts(d,t)+' ':'')+'puntos</small>';
+      if(isEnd()) big=shown(R.step)+'<small>'+esc(unitTxt())+'</small>';
+      else if(isPts()) big=(R.out?'<span style="color:#e84030">ELIM.</span>':teamPts(d,t))+'<small>'+(R.out?teamPts(d,t)+' ':'')+'puntos</small>';
       else if(R.out) big='<span style="color:#e84030">ELIM.</span><small>'+(R.step||0)+((R.step||0)===1?' acierto':' aciertos')+'</small>';
       else if(R.fin && d.tPlay) big=secs(R.fin-d.tPlay)+'<small>'+(R.step||0)+'/'+tt0+'</small>';
       else big=(R.step||0)+'/'+tt0+'<small>aciertos</small>';
-      sub+='<div class="mq-c'+(t===d.win?' win':'')+'" style="border-left-color:'+(t===4?'#e8e8e8':X.c)+'"><div class="mq-h"><span class="mr-pos'+(t===d.win?' p1':'')+'">'+(R.out?'&#10005;':(i+1)+'<sup>&ordm;</sup>')+'</span>'
+      sub+='<div class="mq-c'+(t===d.win?' win':'')+'" style="border-left-color:'+(t===4?'#e8e8e8':X.c)+'"><div class="mq-h"><span class="mr-pos'+(t===d.win?' p1':'')+'">'+((R.out && !isEnd())?'&#10005;':(i+1)+'<sup>&ordm;</sup>')+'</span>'
         +'<div class="mq-w"><b style="color:'+X.l+'">'+esc(tname(d,t))+'</b><span>'+(isPts()?(R.step||0)+'/'+tt0+' ejercicios':(tk?'Media '+fmt(tr/tk):'&nbsp;'))+'</span></div><div class="mq-big">'+big+'</div></div>';
       if(R.out) sub+='<div class="mq-x">'+(d.pl[f.s]?'Fallo de '+esc(d.pl[f.s].ini)+': ':'Fallo: ')+esc(f.msg||'')+'</div>';
       var ps=ms.slice().sort(function(x,y){ var A1=agg[x], B1=agg[y]; if(isPts()) return B1.p-A1.p; if(!A1.k||!B1.k) return (B1.k?1:0)-(A1.k?1:0); return A1.rt/A1.k-B1.rt/B1.k; });
@@ -2792,7 +2862,7 @@ function end(d){
   }
   q('mxEndT').textContent=tit; q('mxEndS').innerHTML=sub;
   var cm=cam.length?cam.reduce(function(a,b){ return a+b; },0)/cam.length:0;
-  q('mxEndNet').textContent=cam.length?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
+  q('mxEndNet').textContent=(cam.length && !isEnd())?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
   q('mxAgainW').style.display=coach?'':'none';
   view('end');
 }
