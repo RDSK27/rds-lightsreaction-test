@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v65</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v66</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2260,7 +2260,7 @@ function css(){
   '#mxV_create .mx-teams span{font-size:10px;padding:2px 5px;}',
   '#mxV_create .mx-hint{font-size:11px;line-height:1.25;}',
   '#mxV_create .mx-ath input,#mxV_create .mx-ath select{height:38px;}#mxV_create .mx-ath input{font-size:19px;}',
-  '#mxV_create .mx-rbrow{padding-top:2px;}#mxV_create .mx-rb{width:66px;height:66px;}',
+  '#mxV_create .mx-rbrow{padding-top:2px;}#mxV_create .mx-rb,#mxV_lobby .mx-rb{width:66px;height:66px;}',   /* 29-nov (Roberto): Seguir (crear sala) y Start (sala) iguales */
   '#mxV_create .mx-err{min-height:0;}',
   '#mxV_create .mx-hdr{height:44px;}#mxV_create .mx-seg button{height:30px;}',
   /* 28-nov: nombre opcional de cada equipo (Crear sala) */
@@ -2362,7 +2362,7 @@ function build(){
    +'<div class="mx-v" id="mxV_lobby">'+hdr('leave','Sala')+'<div class="mx-pb">'
     +'<div class="mx-p" id="mxLCodeL">C&oacute;digo de la sala</div><div class="mx-code" id="mxLCode"></div><div class="mx-h" id="mxLHead"></div><div class="mx-mode" id="mxLMode"></div>'
     +'<div id="mxLList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div><div class="mx-p" id="mxLInfo"></div>'
-    +'<div class="mx-rbrow"><div class="mx-rb" id="mxStartW"><button type="button" class="red" id="mxStart" data-a="start">Empezar</button></div></div></div></div>'
+    +'<div class="mx-rbrow"><div class="mx-rb" id="mxStartW"><button type="button" class="red" id="mxStart" data-a="start">Start</button></div></div></div></div>'
    +'<div class="mx-v" id="mxV_play"><div class="mx-play" id="mxPlay"><div class="mx-top"><span id="mxWho"></span><span id="mxProg"></span><span id="mxTime">0.0 s</span><button type="button" id="mxStop" data-a="stop" aria-label="Parar">&#10005;</button></div>'
     +'<div class="mx-stage" id="mxStage"></div><div class="mx-dir" id="mxDir"></div><div id="mxCd"></div></div></div>'
    +'<div class="mx-v" id="mxV_end">'+hdr('leave','Resultado')+'<div class="mx-pb"><div class="mx-h" id="mxEndT" style="font-size:24px"></div><div class="mx-p" id="mxEndS"></div><table class="mx-tab" id="mxEndTab"></table><div class="mx-p" id="mxEndNet" style="font-size:12px"></div>'
@@ -2448,7 +2448,7 @@ function drawCreate(){
     var hs=homeSport(); if(!g && hs) h+='<select id="mxAthSp">'+hs.innerHTML+'</select>';
     h+='</div>';
   }
-  h+='</div><div class="mx-err" id="mxCreateErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="red" data-a="docreate">Crear</button></div></div>';
+  h+='</div><div class="mx-err" id="mxCreateErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="red" data-a="docreate">Seguir</button></div></div>';
   q('mxCreate').innerHTML=h;
   var ii=q('mxAthIni'); if(ii) ii.addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
   var sp=q('mxAthSp'); if(sp && keepSp) sp.value=keepSp;
