@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v64</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v65</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2317,18 +2317,24 @@ function css(){
   '#mpx #mxV_end.grp{background:#0b0b0b;color:#fff;}',
   '#mpx #mxV_end.grp .mx-pb{gap:6px;padding:8px 10px 12px;}',
   '#mpx #mxV_end.grp #mxEndT{color:#fff;font-size:20px!important;letter-spacing:.12em;}',
-  '#mpx #mxV_end.grp #mxEndS{width:100%;color:#fff;}#mpx #mxV_end.grp #mxEndNet{color:#777;}#mpx #mxV_end.grp .mx-rbrow{padding-top:2px;}#mpx #mxV_end.grp .mx-rb{width:70px;height:70px;}',
-  '#mpx .mq-md{font:900 10px Arial,sans-serif;letter-spacing:.18em;color:#e84030;text-transform:uppercase;}',
-  '#mpx .mq-lg{font:900 9px Arial,sans-serif;letter-spacing:.14em;color:#777;margin-top:3px;}',
+  '#mpx #mxV_end.grp #mxEndS{width:100%;color:#fff;}#mpx #mxV_end.grp #mxEndNet{color:#fff;}#mpx #mxV_end.grp .mx-rbrow{padding-top:2px;}#mpx #mxV_end.grp .mx-rb{width:70px;height:70px;}',
+  '#mpx #mxTally{display:none;width:100%;margin-top:auto;padding-top:8px;border-top:1px solid #262626;flex-direction:column;align-items:center;gap:6px;}',
+  '#mpx #mxV_end.grp #mxTally{display:flex;}#mpx #mxV_end.grp .mx-rbrow{margin-top:0;}',
+  '#mpx .mq-tt{font:900 10px Arial,sans-serif;letter-spacing:.16em;color:#fff;text-transform:uppercase;}',
+  '#mpx .mq-tr{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}',
+  '#mpx .mq-tc{display:flex;align-items:center;gap:7px;background:#161616;border:2px solid #2a2a2a;border-left-width:8px;border-radius:8px;padding:3px 10px;}',
+  '#mpx .mq-tc span{font:900 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}#mpx .mq-tc b{font:900 20px Arial,sans-serif;color:#fff;}',
+  '#mpx .mq-md{font:900 10px Arial,sans-serif;letter-spacing:.18em;color:#fff;text-transform:uppercase;}',
+  '#mpx .mq-lg{font:900 9px Arial,sans-serif;letter-spacing:.14em;color:#fff;margin-top:3px;}',
   '#mpx .mq-ls{display:flex;flex-direction:column;gap:7px;width:100%;text-align:left;margin-top:6px;}',
   '#mpx .mq-c{flex:none;border-radius:10px;overflow:hidden;background:#161616;border:2px solid #2a2a2a;border-left-width:10px;}',
   '#mpx .mq-c.win{border-top-color:#ffd34d;border-right-color:#ffd34d;border-bottom-color:#ffd34d;box-shadow:0 0 14px rgba(255,211,77,.25);}',
   '#mpx .mq-h{display:flex;align-items:center;gap:8px;padding:4px 10px;}#mpx .mq-h .mr-pos{font-size:22px;min-width:28px;}',
-  '#mpx .mq-w{flex:1;min-width:0;}#mpx .mq-w b{display:block;font:900 14px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#mpx .mq-w span{font:800 12px Arial,sans-serif;color:#ccc;}',
-  '#mpx .mq-big{font:900 18px Arial,sans-serif;font-variant-numeric:tabular-nums;text-align:right;color:#fff;white-space:nowrap;}#mpx .mq-big small{display:block;font:800 10px Arial,sans-serif;letter-spacing:.1em;color:#aaa;}',
-  '#mpx .mq-x{font:800 11px Arial,sans-serif;color:#e84030;padding:0 10px 3px 14px;}',
+  '#mpx .mq-w{flex:1;min-width:0;}#mpx .mq-w b{display:block;font:900 14px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#mpx .mq-w span{font:800 12px Arial,sans-serif;color:#fff;}',
+  '#mpx .mq-big{font:900 18px Arial,sans-serif;font-variant-numeric:tabular-nums;text-align:right;color:#fff;white-space:nowrap;}#mpx .mq-big small{display:block;font:800 10px Arial,sans-serif;letter-spacing:.1em;color:#fff;}',
+  '#mpx .mq-x{font:800 11px Arial,sans-serif;color:#fff;padding:0 10px 3px 14px;}',
   '#mpx .mq-g{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:14px;padding:2px 10px 4px 14px;border-top:1px solid #262626;}',
-  '#mpx .mq-p{display:flex;align-items:baseline;gap:7px;line-height:19px;white-space:nowrap;}#mpx .mq-p b{font:900 14px Arial,sans-serif;letter-spacing:.08em;color:#fff;min-width:38px;}#mpx .mq-p i{font:700 11px Arial,sans-serif;font-style:normal;color:#9a9a9a;font-variant-numeric:tabular-nums;}'
+  '#mpx .mq-p{display:flex;align-items:baseline;gap:7px;line-height:19px;white-space:nowrap;}#mpx .mq-p b{font:900 14px Arial,sans-serif;letter-spacing:.08em;color:#fff;min-width:38px;}#mpx .mq-p i{font:700 11px Arial,sans-serif;font-style:normal;color:#fff;font-variant-numeric:tabular-nums;}'
   ].join('');
   document.head.appendChild(s);
 }
@@ -2360,7 +2366,7 @@ function build(){
    +'<div class="mx-v" id="mxV_play"><div class="mx-play" id="mxPlay"><div class="mx-top"><span id="mxWho"></span><span id="mxProg"></span><span id="mxTime">0.0 s</span><button type="button" id="mxStop" data-a="stop" aria-label="Parar">&#10005;</button></div>'
     +'<div class="mx-stage" id="mxStage"></div><div class="mx-dir" id="mxDir"></div><div id="mxCd"></div></div></div>'
    +'<div class="mx-v" id="mxV_end">'+hdr('leave','Resultado')+'<div class="mx-pb"><div class="mx-h" id="mxEndT" style="font-size:24px"></div><div class="mx-p" id="mxEndS"></div><table class="mx-tab" id="mxEndTab"></table><div class="mx-p" id="mxEndNet" style="font-size:12px"></div>'
-    +'<div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Otra vez</button></div></div></div></div>';
+    +'<div id="mxTally"></div><div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Otra vez</button></div></div></div></div>';
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
   var c=q('mxCode');
@@ -2573,10 +2579,11 @@ function start(){
     rnd=(d.round||0)+1;
     if(d.kind==='grp'){
       if(teamsIn(d).length<2) return null;
-      var tm={}, t, m;
+      var tm={}, t, m, wins=Object.assign({}, d.wins||{}), played=d.played||0;
+      if(d.state==='end' && (d.end||{}).r!=='stop'){ played++; if(d.win) wins[d.win]=(wins[d.win]||0)+1; }   /* marcador global de la sala */
       for(t=1;t<=d.nT;t++){ m=members(d,t); tm[t]=m.length?{step:0, active:m[Math.floor(Math.random()*m.length)], prev:'', out:false, fin:0, hits:{}, fail:{}}:{step:0, empty:true, out:true}; }
       var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
-      return {state:'count', set:sg, tm:tm, round:rnd, tPlay:0, win:0, end:{}};
+      return {state:'count', set:sg, tm:tm, round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played};
     }
     var ss=stations(d); if(ss.length<2) return null;
     var si=A().newSet(d.cfg||{},'ind',ss); if(A().surprise) si.__w=surpW(d.cfg);
@@ -2838,7 +2845,7 @@ function end(d){
       else if(R.out) big='<span style="color:#e84030">ELIM.</span><small>'+(R.step||0)+((R.step||0)===1?' acierto':' aciertos')+'</small>';
       else if(R.fin && d.tPlay) big=secs(R.fin-d.tPlay)+'<small>'+(R.step||0)+'/'+tt0+'</small>';
       else big=(R.step||0)+'/'+tt0+'<small>aciertos</small>';
-      sub+='<div class="mq-c'+(t===d.win?' win':'')+'" style="border-left-color:'+(t===4?'#e8e8e8':X.c)+'"><div class="mq-h"><span class="mr-pos'+(t===d.win?' p1':'')+'">'+((R.out && !isEnd())?'&#10005;':(i+1)+'<sup>&ordm;</sup>')+'</span>'
+      sub+='<div class="mq-c'+(t===d.win?' win':'')+'" style="border-left-color:'+(t===4?'#e8e8e8':X.c)+'"><div class="mq-h"><span class="mr-pos" style="color:'+X.l+'">'+((R.out && !isEnd())?'&#10005;':(i+1)+'<sup>&ordm;</sup>')+'</span>'
         +'<div class="mq-w"><b style="color:'+X.l+'">'+esc(tname(d,t))+'</b><span>'+(isPts()?(R.step||0)+'/'+tt0+' ejercicios':(tk?'Media '+fmt(tr/tk):'&nbsp;'))+'</span></div><div class="mq-big">'+big+'</div></div>';
       if(R.out) sub+='<div class="mq-x">'+(d.pl[f.s]?'Fallo de '+esc(d.pl[f.s].ini)+': ':'Fallo: ')+esc(f.msg||'')+'</div>';
       var ps=ms.slice().sort(function(x,y){ var A1=agg[x], B1=agg[y]; if(isPts()) return B1.p-A1.p; if(!A1.k||!B1.k) return (B1.k?1:0)-(A1.k?1:0); return A1.rt/A1.k-B1.rt/B1.k; });
@@ -2864,6 +2871,12 @@ function end(d){
   var cm=cam.length?cam.reduce(function(a,b){ return a+b; },0)/cam.length:0;
   q('mxEndNet').textContent=(cam.length && !isEnd())?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
   q('mxAgainW').style.display=coach?'':'none';
+  if(d.kind==='grp'){   /* marcador global: lo guardado + esta partida (si no se ha parado) */
+    var tl=Object.assign({}, d.wins||{}), np=d.played||0, th='', tt;
+    if(e.r!=='stop'){ np++; if(d.win) tl[d.win]=(tl[d.win]||0)+1; }
+    for(tt=1;tt<=(d.nT||2);tt++){ if(!members(d,tt).length && !tl[tt]) continue; th+='<div class="mq-tc" style="border-left-color:'+(tt===4?'#e8e8e8':TEAMS[tt].c)+'"><span style="color:'+TEAMS[tt].l+'">'+esc(tname(d,tt))+'</span><b>'+(tl[tt]||0)+'</b></div>'; }
+    q('mxTally').innerHTML='<div class="mq-tt">Global &middot; '+np+(np===1?' partida':' partidas')+'</div><div class="mq-tr">'+th+'</div>';
+  } else q('mxTally').innerHTML='';
   view('end');
 }
 })();
