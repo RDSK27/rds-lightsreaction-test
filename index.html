@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v69</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v70</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2117,8 +2117,15 @@ function fb(){
   });
   return fbP;
 }
-function conv(v){ if(v && typeof v.toMillis==='function') return v.toMillis(); if(Array.isArray(v)) return v.map(conv); if(v && typeof v==='object'){ var o={}, k; for(k in v) o[k]=conv(v[k]); return o; } return v; }
-function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__') return F.deleteField(); if(v && typeof v==='object' && !Array.isArray(v)){ var o={}, k; for(k in v) o[k]=prep(F,v[k]); return o; } return v; }
+/* 29-nov (Roberto: "Perception 2 no deja empezar: invalid-argument"): Firestore NO admite listas dentro de listas (p. ej. una rejilla por
+   turno) ni valores undefined. prep() guarda una lista que contiene listas como {__na: largo, i0, i1...} y quita los undefined; conv() la
+   vuelve a convertir en lista al leer. En local (?multi=local, JSON) no pasaba nada: por eso las pruebas no lo vieron. */
+function conv(v){ if(v && typeof v.toMillis==='function') return v.toMillis(); if(Array.isArray(v)) return v.map(conv);
+  if(v && typeof v==='object'){ var o={}, k, i; if(typeof v.__na==='number'){ var a=[]; for(i=0;i<v.__na;i++) a.push(conv(v['i'+i])); return a; } for(k in v) o[k]=conv(v[k]); return o; } return v; }
+function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__') return F.deleteField();
+  if(Array.isArray(v)){ var m=v.map(function(x){ return x===undefined?null:prep(F,x); }), i;
+    if(v.some(Array.isArray)){ var w={__na:m.length}; for(i=0;i<m.length;i++) w['i'+i]=m[i]; return w; } return m; }
+  if(v && typeof v==='object'){ var o={}, k; for(k in v) if(v[k]!==undefined) o[k]=prep(F,v[k]); return o; } return v; }
 var FBT={
   create:function(c,data){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ if(s.exists()) throw new Error('exists'); t.set(ref,prep(x.F,data)); }); }); }); },
   watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?conv(s.data({serverTimestamps:'estimate'})):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
