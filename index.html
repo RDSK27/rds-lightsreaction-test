@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v66</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v67</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2260,7 +2260,7 @@ function css(){
   '#mxV_create .mx-teams span{font-size:10px;padding:2px 5px;}',
   '#mxV_create .mx-hint{font-size:11px;line-height:1.25;}',
   '#mxV_create .mx-ath input,#mxV_create .mx-ath select{height:38px;}#mxV_create .mx-ath input{font-size:19px;}',
-  '#mxV_create .mx-rbrow{padding-top:2px;}#mxV_create .mx-rb,#mxV_lobby .mx-rb{width:66px;height:66px;}',   /* 29-nov (Roberto): Seguir (crear sala) y Start (sala) iguales */
+  '#mxV_create .mx-rbrow{padding-top:2px;}#mxV_create .mx-rb,#mxV_lobby .mx-rb,#mxV_end .mx-rb{width:66px;height:66px;}',   /* 29-nov (Roberto): Seguir (crear sala) y Start (sala) iguales */
   '#mxV_create .mx-err{min-height:0;}',
   '#mxV_create .mx-hdr{height:44px;}#mxV_create .mx-seg button{height:30px;}',
   /* 28-nov: nombre opcional de cada equipo (Crear sala) */
@@ -2317,7 +2317,7 @@ function css(){
   '#mpx #mxV_end.grp{background:#0b0b0b;color:#fff;}',
   '#mpx #mxV_end.grp .mx-pb{gap:6px;padding:8px 10px 12px;}',
   '#mpx #mxV_end.grp #mxEndT{color:#fff;font-size:20px!important;letter-spacing:.12em;}',
-  '#mpx #mxV_end.grp #mxEndS{width:100%;color:#fff;}#mpx #mxV_end.grp #mxEndNet{color:#fff;}#mpx #mxV_end.grp .mx-rbrow{padding-top:2px;}#mpx #mxV_end.grp .mx-rb{width:70px;height:70px;}',
+  '#mpx #mxV_end.grp #mxEndS{width:100%;color:#fff;}#mpx #mxV_end.grp #mxEndNet{color:#fff;}#mpx #mxV_end.grp .mx-rbrow{padding-top:2px;}',
   '#mpx #mxTally{display:none;width:100%;margin-top:auto;padding-top:8px;border-top:1px solid #262626;flex-direction:column;align-items:center;gap:6px;}',
   '#mpx #mxV_end.grp #mxTally{display:flex;}#mpx #mxV_end.grp .mx-rbrow{margin-top:0;}',
   '#mpx .mq-tt{font:900 10px Arial,sans-serif;letter-spacing:.16em;color:#fff;text-transform:uppercase;}',
@@ -2366,7 +2366,7 @@ function build(){
    +'<div class="mx-v" id="mxV_play"><div class="mx-play" id="mxPlay"><div class="mx-top"><span id="mxWho"></span><span id="mxProg"></span><span id="mxTime">0.0 s</span><button type="button" id="mxStop" data-a="stop" aria-label="Parar">&#10005;</button></div>'
     +'<div class="mx-stage" id="mxStage"></div><div class="mx-dir" id="mxDir"></div><div id="mxCd"></div></div></div>'
    +'<div class="mx-v" id="mxV_end">'+hdr('leave','Resultado')+'<div class="mx-pb"><div class="mx-h" id="mxEndT" style="font-size:24px"></div><div class="mx-p" id="mxEndS"></div><table class="mx-tab" id="mxEndTab"></table><div class="mx-p" id="mxEndNet" style="font-size:12px"></div>'
-    +'<div id="mxTally"></div><div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Otra vez</button></div></div></div></div>';
+    +'<div id="mxTally"></div><div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Start</button></div></div></div></div>';
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
   var c=q('mxCode');
