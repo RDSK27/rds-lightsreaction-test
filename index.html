@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v70</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v71</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2128,6 +2128,7 @@ function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__
   if(v && typeof v==='object'){ var o={}, k; for(k in v) if(v[k]!==undefined) o[k]=prep(F,v[k]); return o; } return v; }
 var FBT={
   create:function(c,data){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ if(s.exists()) throw new Error('exists'); t.set(ref,prep(x.F,data)); }); }); }); },
+  put:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ t.set(ref,prep(x.F,fn(s.exists()?conv(s.data()):null))); }); }); }); },
   watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?conv(s.data({serverTimestamps:'estimate'})):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
   tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?conv(s.data()):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
   del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); }
@@ -2142,6 +2143,7 @@ var LOC=(function(){
   function apply(d,u){ var k, p, o, i; for(k in u){ p=k.split('.'); o=d; for(i=0;i<p.length-1;i++){ if(!o[p[i]]||typeof o[p[i]]!=='object') o[p[i]]={}; o=o[p[i]]; } if(u[k]==='__DEL__') delete o[p[p.length-1]]; else o[p[p.length-1]]=fix(u[k]); } }
   return {
     create:function(c,data){ return new Promise(function(ok,ko){ if(rd(c)) return ko(new Error('exists')); localStorage.setItem(key(c),JSON.stringify(fix(data))); emit(c); ok(); }); },
+    put:function(c,fn){ return new Promise(function(ok){ localStorage.setItem(key(c),JSON.stringify(fix(fn(rd(c))))); emit(c); ok(); }); },
     watch:function(c,f){ (subs[c]=subs[c]||[]).push(f); setTimeout(function(){ f(rd(c)); },0); return function(){ subs[c]=(subs[c]||[]).filter(function(g){ return g!==f; }); }; },
     tx:function(c,fn){ return new Promise(function(ok,ko){ var d=rd(c), u; try{ u=fn(d); }catch(e){ return ko(e); } if(!u) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); },
     del:function(c){ localStorage.removeItem(key(c)); emit(c); return Promise.resolve(); }
@@ -2397,7 +2399,7 @@ function onClick(e){
   if(a==='menu'){ msg('mxMenuMsg',''); return view('menu'); }
   if(a==='create'){ if(!isAdmin()){ q('mxAdm').value=''; msg('mxAdmErr',''); view('admin'); otp(); try{ q('mxAdm').focus(); }catch(_){} return; } defaults(); drawCreate(); return view('create'); }
   if(a==='doadmin') return admin();
-  if(a==='join'){ msg('mxJoinErr',''); view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }
+  if(a==='join'){ msg('mxJoinErr',''); var sc=codeLoad(); if(sc && !q('mxCode').value) q('mxCode').value=sc; view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }   /* codigo de hoy ya guardado (de esta u otra app) */
   if(a==='docreate') return create();
   if(a==='dojoin') return join();
   if(a==='start'){ if(M.view==='lobby' && !M.canStart){ var li=q('mxLInfo'); li.style.color='#b03020'; sndFail(); return; } return start(); }
@@ -2462,14 +2464,25 @@ function drawCreate(){
   var tns=document.querySelectorAll('#mxCreate [data-tn]'), j;
   for(j=0;j<tns.length;j++) tns[j].addEventListener('input', function(){ var v=tnClean(this.value); if(v!==this.value) this.value=v; M.tn[+this.getAttribute('data-tn')]=v.trim(); });
 }
+/* 29-nov (Roberto): los codigos de EQUIPO (Rojo/Azul/Verde/Blanco) son los MISMOS todo el dia y en TODAS las apps (cambian cada dia):
+   3 cifras sacadas de la fecha (hora local) + la cifra del equipo. Cada app tiene su propia sala (coleccion rooms_<app>) con ese codigo,
+   asi que al pasar de una app a otra los jugadores entran con el mismo codigo (y la app lo recuerda: rds_mp_code, mismo origen).
+   Si el entrenador vuelve a crear la sala el mismo dia en la misma app, la sala se sustituye y los jugadores que ya estaban se quedan. */
+function dayKey(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function dayBase(){ var s='rds-multi-dia:'+dayKey(), h=2166136261, i; for(i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h=(h^(h>>>13))>>>0; h=Math.imul(h,1274126177)>>>0; h=(h^(h>>>16))>>>0; return 100+(h%900); }
+function codeSave(c){ try{ localStorage.setItem('rds_mp_code', JSON.stringify({c:String(c), d:dayKey()})); }catch(e){} }
+function codeLoad(){ try{ var o=JSON.parse(localStorage.getItem('rds_mp_code')||'null'); return (o && o.d===dayKey())?String(o.c||''):''; }catch(e){ return ''; } }
 function create(){
   var g=M.kind==='grp', play=M.role0!=='dir', ini=((q('mxAthIni')||{}).value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3), sport=(q('mxAthSp')||{}).value||'';
   if(!ini && (!g || play)){ msg('mxCreateErr', g?'Escribe tus iniciales para jugar.':'Escribe las iniciales del deportista.'); return; }
   var base={kind:g?'grp':'ind', v:2, app:A().id, created:'__TS__', coach:M.sid, state:'lobby', round:0, tPlay:0, cfg:M.cfg, set:{}, end:{}}, code, k;
-  if(g){ code='g'+String(100+Math.floor(Math.random()*900)); base.nT=M.nT; base.pl={}; if(play) base.pl[M.sid]={t:1, ini:ini}; base.tm={}; base.tn={}; for(k=1;k<=M.nT;k++){ base.tm[k]={step:0}; if(M.tn[k]) base.tn[k]=M.tn[k]; } base.win=0; }
-  else { code=String(1000+Math.floor(Math.random()*9000)); base.ini=ini; base.sport=sport; base.st={}; if(play) base.st[M.sid]={n:1}; base.nSt=play?1:0; base.step=0; base.active=''; base.prev=''; base.hits={}; }
+  if(g){ code='g'+dayBase(); base.day=dayKey(); base.nT=M.nT; base.pl={}; if(play) base.pl[M.sid]={t:1, ini:ini}; base.tm={}; base.tn={}; for(k=1;k<=M.nT;k++){ base.tm[k]={step:0}; if(M.tn[k]) base.tn[k]=M.tn[k]; } base.win=0; }
+  else { do{ code=String(1000+Math.floor(Math.random()*9000)); }while(Math.floor(+code/10)===dayBase());   /* que no coincida con un codigo de equipo de hoy */ base.ini=ini; base.sport=sport; base.st={}; if(play) base.st[M.sid]={n:1}; base.nSt=play?1:0; base.step=0; base.active=''; base.prev=''; base.hits={}; }
   msg('mxCreateErr','Creando sala...');
-  T().create(code,base).then(function(){ msg('mxCreateErr',''); M.role='coach'; attach(code); })
+  (g ? T().put(code,function(old){   /* sala de equipos del dia: se crea o se sustituye; los jugadores de hoy que ya estaban se quedan */
+        if(old && old.day===dayKey() && old.pl){ var k2; for(k2 in old.pl){ if(k2!==M.sid && old.pl[k2].t>=1 && old.pl[k2].t<=M.nT) base.pl[k2]=old.pl[k2]; } }
+        return base; })
+     : T().create(code,base)).then(function(){ msg('mxCreateErr',''); M.role='coach'; attach(code); })
     .catch(function(e){ msg('mxCreateErr',(e&&e.message==='exists')?'Ese código ya existe, prueba otra vez.':'No se pudo crear la sala ('+((e&&e.code)||(e&&e.message)||'error')+').'); });
 }
 /* ---------- unirse ---------- */
@@ -2484,7 +2497,7 @@ function join(){
     if(d.st && d.st[sid]) return null;
     if(d.state!=='lobby') throw new Error('empezada');
     var u={}; u['st.'+sid]={n:(d.nSt||0)+1}; u.nSt=(d.nSt||0)+1; return u;
-  }).then(function(){ msg('mxJoinErr',''); M.role='st'; attach(code); })
+  }).then(function(){ msg('mxJoinErr',''); M.role='st'; codeSave(code); attach(code); })
     .catch(function(e){ var m=e&&e.message; if(m==='nada') return joinGrp(code); joinErr(m,e); });
 }
 function joinErr(m,e){ msg('mxJoinErr', m==='nada'?'No existe ninguna sala con ese código.':(m==='empezada'?'Esa sala ya ha empezado.':(m==='otra'?'Ese código es de otra app.':'No se pudo entrar ('+((e&&e.code)||m||'error')+').'))); }
@@ -2497,7 +2510,7 @@ function joinGrp(code){
     if(!ini) throw new Error('ini');
     if(d.state!=='lobby') throw new Error('empezada');
     var u={}; u['pl.'+sid]={t:t, ini:ini}; return u;
-  }).then(function(){ msg('mxJoinErr',''); M.role='pl'; attach('g'+base); })
+  }).then(function(){ msg('mxJoinErr',''); M.role='pl'; codeSave(code); attach('g'+base); })
     .catch(function(e){ var m=e&&e.message; if(m==='ini'){ msg('mxJoinErr','Escribe tus iniciales (INI) para jugar en un equipo.'); try{ q('mxIni').focus(); }catch(_){} return; } joinErr(m,e); });
 }
 function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.unsub=T().watch(code,onRoom); }
