@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v74</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v75</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2100,7 +2100,7 @@ var TEAMS=[null,{n:'Rojo',c:'#b03020',f:'#b03020',t:'#fff',l:'#e84030',k:'#d23a2
 /* 28-nov (Roberto): NOMBRE opcional de cada equipo (p. ej. DELANTEROS), lo pone el entrenador en Crear sala; se guarda en la sala (d.tn) */
 function tname(d,t){ var n=d&&d.tn&&d.tn[t]; return n?String(n):TEAMS[t].n; }
 function tnClean(v){ return String(v||'').replace(/[^0-9A-Za-zÀ-ÿ ]/g,'').replace(/^\s+/,'').toUpperCase().slice(0,10); }
-var M={ built:false, on:false, code:'', sid:'', role:'', d:null, unsub:null, view:'', kind:'ind', nT:2, role0:'dir', cfg:{}, tn:['','','','',''], rc:null,
+var M={ built:false, on:false, code:'', sid:'', role:'', d:null, unsub:null, view:'', kind:'ind', nT:2, role0:'dir', entry:'grp', cg:3, cs:3, fresh:'new', waitUn:null, cfg:{}, tn:['','','','',''], rc:null,
         turnKey:'', clean:null, busy:false, idleKey:'', cdIv:0, tickIv:0, tLocal:0, lastRound:-1, wl:null, ac:null };
 function q(id){ return document.getElementById(id); }
 function A(){ return window.MPA; }
@@ -2368,6 +2368,20 @@ function css(){
   '#mpx .mq-c{background:#f5f5f3;border-color:#dcdcdc;}#mpx .mq-c.win{border-top-color:#d9a400;border-right-color:#d9a400;border-bottom-color:#d9a400;box-shadow:0 2px 10px rgba(217,164,0,.35);}',
   '#mpx .mq-w span{color:#111;}#mpx .mq-big{color:#111;}#mpx .mq-big small{color:#111;}#mpx .mq-x{color:#111;}#mpx .mq-g{border-top-color:#e2e2e2;}',
   '#mpx .mq-p b{color:#111;}#mpx .mq-p i{color:#333;}',
+  /* 2-dic (Roberto): pantallas de entrada, codigo, configurar y sala tambien en FONDO BLANCO */
+  '#mpx{background:#fff;}#mpx .mx-hdr{background:#fff;}#mpx .mx-hdr span{color:#444;}#mpx .mx-bk{color:#444;}',
+  '#mpx .mx-big{background:#fff;color:#111;border:2px solid #ddd;border-left:10px solid #b03020;border-top:2px solid #ddd;box-shadow:0 3px 8px rgba(0,0,0,.12);}#mpx .mx-big.alt{border-left-color:#111;border-top-color:#ddd;}#mpx .mx-big em{color:#555;}',
+  '#mpx .mx-chips2{display:flex;gap:3px;flex:none;}#mpx .mx-chips2 i{width:9px;height:28px;border-radius:3px;border:1.5px solid #333;display:block;}',
+  '#mpx .mx-card{background:#fafaf9;border:2px solid #ddd;color:#111;}',
+  '#mpx .mx-lbl{color:#555;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+  '#mpx .mx-seg{border:2px solid #111;border-radius:7px;overflow:hidden;background:#fff;}#mpx .mx-seg button{color:#111;border-right:2px solid #111;}#mpx .mx-seg button:last-child{border-right:0;}#mpx .mx-seg button.on{background:#b03020;color:#fff;}',
+  '#mxV_create .mx-seg{border-top-width:2px;}',
+  '#mpx .mx-hint{color:#555;}#mpx .mx-note{color:#555;}#mpx .mx-mode{color:#b03020;}',
+  '#mpx .mx-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}#mpx .mx-two>div{min-width:0;display:flex;flex-direction:column;gap:3px;}',
+  '#mpx .mx-spin{width:44px;height:44px;border-radius:50%;border:5px solid #eee;border-top-color:#b03020;animation:mxsp 1s linear infinite;}@keyframes mxsp{to{transform:rotate(360deg)}}',
+  '#mxV_lobby .mx-rbrow,#mxV_end .mx-rbrow{gap:16px;}#mxV_lobby .mx-rb .blk,#mxV_end .mx-rb .blk{font-size:11px;}',
+  '#mpx .mq-cp{width:auto;min-width:60%;border-collapse:collapse;font:900 12px Arial,sans-serif;color:#111;}#mpx .mq-cp th{font:900 9px Arial,sans-serif;letter-spacing:.12em;color:#555;text-transform:uppercase;padding:1px 8px;}#mpx .mq-cp td{padding:1px 8px;text-align:center;}#mpx .mq-cp td:first-child{text-align:left;letter-spacing:.06em;text-transform:uppercase;}',
+  '#mpx .mq-cpn{font:700 10px Arial,sans-serif;color:#555;}',
   '#mpx #mxTally{border-top-color:#e2e2e2;}#mpx .mq-tt{color:#111;}#mpx .mq-tc{background:#f5f5f3;border-color:#dcdcdc;}#mpx .mq-tc b{color:#111;}'
   ].join('');
   document.head.appendChild(s);
@@ -2378,8 +2392,10 @@ function build(){
   var el=document.createElement('div'); el.id='mpx';
   el.innerHTML=
    '<div class="mx-v" id="mxV_menu">'+hdr('exit',A().name||'')+'<div class="mx-pb">'
-    +'<div class="mx-emb"><div>'+EMB_M+'</div></div><div class="mx-ttl">Multi<small>Varios m&oacute;viles &middot; un ejercicio</small></div>'
-    +'<div class="mx-big2"><button type="button" class="mx-big" data-a="create"><span class="mx-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><path d="M19 3l2 2-2 2" stroke="#e0533a"/></svg></span><span><b>Crear sala</b><em>Soy el entrenador: elijo el ejercicio y doy los c&oacute;digos</em></span></button>'
+    +'<div class="mx-ttl" style="margin-top:14px">Multi<small>Varios m&oacute;viles &middot; un ejercicio</small></div>'
+    +'<div class="mx-big2"><button type="button" class="mx-big" data-a="egrp"><span class="mx-chips2"><i style="background:#b03020"></i><i style="background:#1f5fbf"></i><i style="background:#1e8a3c"></i><i style="background:#f4f4f2"></i></span><span><b>Multi-Grupos</b><em>Equipos en carrera</em></span></button>'
+    +(A().grpOnly?'':'<button type="button" class="mx-big alt" data-a="eind"><span class="mx-chips2"><i style="background:#111"></i><i style="background:#111"></i><i style="background:#111"></i></span><span><b>Multi-Indi</b><em>Un deportista &middot; varios m&oacute;viles</em></span></button>')+'</div>'
+    +'<div style="display:none"><button type="button" class="mx-big" data-a="create"><span class="mx-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><path d="M19 3l2 2-2 2" stroke="#e0533a"/></svg></span><span><b>Crear sala</b><em>Soy el entrenador: elijo el ejercicio y doy los c&oacute;digos</em></span></button>'
     +'<button type="button" class="mx-big alt" data-a="join"><span class="mx-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 18h4"/><path d="M2 12h6M5 9l3 3-3 3" stroke="#e0533a"/></svg></span><span><b>Unirme</b><em>Tengo un c&oacute;digo de sala o de equipo</em></span></button></div>'
     +'<div class="mx-err" id="mxMenuMsg"></div><div class="mx-note">Todos los m&oacute;viles necesitan conexi&oacute;n (datos o la misma wifi).</div></div></div>'
    +'<div class="mx-v" id="mxV_admin">'+hdr('menu','Administrador')+'<div class="mx-pb">'
@@ -2387,20 +2403,21 @@ function build(){
     +'<label class="mx-otp"><input id="mxAdm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="C&oacute;digo de administrador"><span></span><span></span><span></span><span></span></label>'
     +'<div class="mx-p" style="font-size:12px">Se pide una sola vez en este m&oacute;vil.</div>'
     +'<div class="mx-err" id="mxAdmErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="doadmin">Entrar</button></div></div></div></div>'
-   +'<div class="mx-v" id="mxV_create">'+hdr('menu','Crear sala')+'<div class="mx-pb" id="mxCreate"></div></div>'
+   +'<div class="mx-v" id="mxV_create">'+hdr('menu','Configurar sala')+'<div class="mx-pb" id="mxCreate"></div></div>'
+   +'<div class="mx-v" id="mxV_wait">'+hdr('menu','Multi-Grupos')+'<div class="mx-pb" style="justify-content:center"><div class="mx-spin"></div><div class="mx-ttl" style="font-size:22px">Sala cerrada<small>Esperando al entrenador</small></div><div id="mxWaitTeam" style="width:100%;max-width:240px"></div><div class="mx-hint">Entrar&aacute;s en cuanto el entrenador abra la sala de esta app. No hace falta volver a escribir nada.</div></div></div>'
    +'<div class="mx-v" id="mxV_join">'+hdr('menu','Unirme')+'<div class="mx-pb">'
-    +'<div class="mx-ttl" style="font-size:26px;margin-top:8px">C&oacute;digo<small>Te lo da el entrenador o tu capit&aacute;n</small></div>'
+    +'<div class="mx-ttl" style="font-size:26px;margin-top:8px">C&oacute;digo<small id="mxCodeSub">Del entrenador o de tu equipo</small></div>'
     +'<label class="mx-otp"><input id="mxCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-label="C&oacute;digo"><span></span><span></span><span></span><span></span></label>'
     +'<button type="button" class="mx-go" data-a="dojoin">Entrar</button><div class="mx-err" id="mxJoinErr"></div>'
-    +'<div class="mx-card"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" enterkeyhint="go" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div></div></div>'
+    +'<div class="mx-card" id="mxIniCard"><div class="mx-lbl">Tus iniciales</div><div class="mx-ath" style="justify-content:center"><input id="mxIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" enterkeyhint="go" style="width:150px;font-size:26px"></div><div class="mx-hint">Solo hacen falta si juegas en un equipo.</div></div></div></div>'
    +'<div class="mx-v" id="mxV_lobby">'+hdr('leave','Sala')+'<div class="mx-pb">'
     +'<div class="mx-p" id="mxLCodeL">C&oacute;digo de la sala</div><div class="mx-code" id="mxLCode"></div><div class="mx-h" id="mxLHead"></div><div class="mx-mode" id="mxLMode"></div>'
     +'<div id="mxLList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div><div class="mx-p" id="mxLInfo"></div>'
-    +'<div class="mx-rbrow"><div class="mx-rb" id="mxStartW"><button type="button" class="red" id="mxStart" data-a="start">Start</button></div></div></div></div>'
+    +'<div class="mx-rbrow"><div class="mx-rb" id="mxZeroW"><button type="button" class="blk" data-a="zero">De cero</button></div><div class="mx-rb" id="mxStartW"><button type="button" class="red" id="mxStart" data-a="start">Start</button></div></div></div></div>'
    +'<div class="mx-v" id="mxV_play"><div class="mx-play" id="mxPlay"><div class="mx-top"><span id="mxWho"></span><span id="mxProg"></span><span id="mxTime">0.0 s</span><button type="button" id="mxStop" data-a="stop" aria-label="Parar">&#10005;</button></div>'
     +'<div class="mx-stage" id="mxStage"></div><div class="mx-dir" id="mxDir"></div><div id="mxCd"></div></div></div>'
    +'<div class="mx-v" id="mxV_end">'+hdr('leave','Resultado')+'<div class="mx-pb"><div class="mx-h" id="mxEndT" style="font-size:24px"></div><div class="mx-p" id="mxEndS"></div><table class="mx-tab" id="mxEndTab"></table><div class="mx-p" id="mxEndNet" style="font-size:12px"></div>'
-    +'<div id="mxTally"></div><div class="mx-rbrow"><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Start</button></div></div></div></div>';
+    +'<div id="mxTally"></div><div class="mx-rbrow"><div class="mx-rb" id="mxZeroE"><button type="button" class="blk" data-a="zero">De cero</button></div><div class="mx-rb" id="mxAgainW"><button type="button" class="red" data-a="start">Start</button></div></div></div></div>';
   document.body.appendChild(el);
   el.addEventListener('click', onClick);
   var c=q('mxCode');
@@ -2418,13 +2435,16 @@ function onClick(e){
   ac();
   var b=e.target.closest?e.target.closest('[data-a],[data-k]'):null; if(!b) return;
   var k=b.getAttribute('data-k');
-  if(k){ var v=b.getAttribute('data-v'); if(k==='kind'){ M.kind=v; defaults(); } else if(k==='nT') M.nT=+v; else if(k==='role') M.role0=v; else M.cfg[k]=v; drawCreate(); return; }
+  if(k){ var v=b.getAttribute('data-v'); if(k==='kind'){ M.kind=v; defaults(); } else if(k==='nT') M.nT=+v; else if(k==='role') M.role0=v; else if(k==='cg') M.cg=+v; else if(k==='cs') M.cs=+v; else if(k==='fresh') M.fresh=v; else M.cfg[k]=v; drawCreate(); return; }
   var a=b.getAttribute('data-a');
   if(a==='exit') return exit();
-  if(a==='menu'){ msg('mxMenuMsg',''); return view('menu'); }
+  if(a==='menu'){ waitOff(); msg('mxMenuMsg',''); return view('menu'); }
+  if(a==='egrp' || a==='eind'){ entry(a==='egrp'?'grp':'ind'); return; }
+  if(a==='zero') return zero();
   if(a==='create'){ if(!isAdmin()){ q('mxAdm').value=''; msg('mxAdmErr',''); view('admin'); otp(); try{ q('mxAdm').focus(); }catch(_){} return; } defaults(); drawCreate(); return view('create'); }
   if(a==='doadmin') return admin();
-  if(a==='join'){ msg('mxJoinErr',''); var sc=codeLoad(); if(sc && !q('mxCode').value) q('mxCode').value=sc; view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }   /* codigo de hoy ya guardado (de esta u otra app) */
+  if(a==='join'){ entry('grp'); return; }
+  if(a==='joinOld'){ msg('mxJoinErr',''); var sc=codeLoad(); if(sc && !q('mxCode').value) q('mxCode').value=sc; view('join'); otp(); try{ q('mxCode').focus(); }catch(_){} return; }   /* codigo de hoy ya guardado (de esta u otra app) */
   if(a==='docreate') return create();
   if(a==='dojoin') return join();
   if(a==='start'){ if(M.view==='lobby' && !M.canStart){ var li=q('mxLInfo'); li.style.color='#b03020'; sndFail(); return; } return start(); }
@@ -2442,6 +2462,32 @@ function admin(){
     defaults(); drawCreate(); view('create');
   }).catch(function(){ msg('mxAdmErr','Este navegador no puede comprobar el c\u00f3digo.'); });
 }
+/* ---------- 2-dic (Roberto): ENTRADA NUEVA. Multi-Grupos / Multi-Indi -> directamente el CODIGO: el del administrador lleva a configurar la
+   sala; el de un equipo (o estacion) entra. Los jugadores solo pueden entrar cuando el administrador ha ABIERTO la sala de esa app (d.open);
+   mientras tanto esperan en "Sala cerrada" y entran solos. Volver a entrar (bateria, app cerrada): el movil recuerda su identidad en esa
+   sala (rds_mp_me_<app>) y vuelve a SU equipo/estacion, tambien a mitad de partida. ---------- */
+function entry(kind){
+  M.entry=kind; msg('mxJoinErr','');
+  var hs=document.querySelector('#mxV_join .mx-hdr span'); if(hs) hs.textContent=kind==='grp'?'Multi-Grupos':'Multi-Indi';
+  q('mxCodeSub').textContent=kind==='grp'?'Del entrenador o de tu equipo':'Del entrenador o de la sala';
+  q('mxIniCard').style.display=kind==='grp'?'':'none';
+  var sc=codeLoad(); if(kind==='grp' && sc && !q('mxCode').value) q('mxCode').value=sc;
+  view('join'); otp(); try{ q('mxCode').focus(); }catch(_){}
+}
+function meKey(){ return 'rds_mp_me_'+(A().id||'app'); }
+function meLoad(room){ if(local()) return ''; try{ var o=JSON.parse(localStorage.getItem(meKey())||'null'); return (o && o.room===room && o.d===dayKey())?String(o.sid||''):''; }catch(e){ return ''; } }
+function meSave(room){ if(local()) return; try{ localStorage.setItem(meKey(), JSON.stringify({room:room, sid:M.sid, d:dayKey()})); }catch(e){} }
+function meUse(room){ var v=meLoad(room); if(v){ M.sid=v; try{ sessionStorage.setItem('rds_mp_sid',v); }catch(e){} } }
+function waitOff(){ if(M.waitUn){ try{ M.waitUn(); }catch(e){} M.waitUn=null; } }
+function adminEnter(){
+  try{ localStorage.setItem('rds_mp_admin',ADMIN_H); }catch(e){}
+  M.kind=M.entry; M.fresh='new'; defaults(); drawCreate(); view('create'); q('mxCode').value=''; otp();
+  if(M.kind==='grp') T().tx('g'+dayBase(),function(d){ return (d && d.open)?{open:false}:null; }).catch(function(){});   /* mientras se configura, nadie entra */
+}
+function zero(){   /* De cero: mismos jugadores, marcador (juegos, sets) a cero */
+  if(M.role!=='coach') return;
+  T().tx(M.code,function(d){ if(!d || (d.state!=='lobby' && d.state!=='end')) return null; var z=scFresh(); z.zr=d.round||0; return {sc:z, wins:{}, played:0}; })   /* zr: el juego que acaba de terminar ya no cuenta */.then(function(){ var li=q('mxLInfo'); if(li){ li.style.color='#1e8a3c'; li.textContent='Marcador a cero'; } var tl=q('mxTally'); if(tl && M.view==='end') tl.innerHTML='<div class="mq-tt" style="color:#1e8a3c">Marcador a cero</div>'; }).catch(function(){});
+}
 /* ---------- entrar / salir ---------- */
 function homeIni(){ var e=q('user-ini-input')||q('user-name-input')||document.querySelector('input[placeholder="INI"]'); return ((e&&e.value)||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); }
 function homeSport(){ return q('user-sport-select')||document.querySelector('select[id*="sport"]'); }
@@ -2453,7 +2499,7 @@ window.mpEnter=function(){
   var hi=homeIni(); if(!q('mxIni').value) q('mxIni').value=hi;
   try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ M.wl=w; }).catch(function(){}); }catch(e){}
 };
-function exit(){ detach(); q('mpx').style.display='none'; document.body.style.overflow=''; try{ if(M.wl) M.wl.release(); }catch(e){} M.wl=null; if(A().onExit) try{ A().onExit(); }catch(e){} }
+function exit(){ waitOff(); detach(); q('mpx').style.display='none'; document.body.style.overflow=''; try{ if(M.wl) M.wl.release(); }catch(e){} M.wl=null; if(A().onExit) try{ A().onExit(); }catch(e){} }
 function detach(){ if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; M.rc=null; }
 function timers(){ if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; } if(M.tickIv){ clearInterval(M.tickIv); M.tickIv=0; } q('mxCd') && (q('mxCd').style.display='none'); }
 function leave(){   /* Salir: el entrenador cierra (borra) la sala; un jugador/estacion se quita si aun no ha empezado */
@@ -2469,20 +2515,22 @@ function seg(k,items,cur){ return '<div class="mx-seg">'+items.map(function(it){
 function drawCreate(){
   var g=M.kind==='grp', h='', t, o=A().opts(M.kind)||[];
   var keepIni=q('mxAthIni')?q('mxAthIni').value:homeIni(), keepSp=q('mxAthSp')?q('mxAthSp').value:((homeSport()||{}).value||'');
-  h+='<div class="mx-card"><div class="mx-lbl">Modalidad</div><div class="mx-tiles">'
-    +(A().grpOnly?'':'<button type="button" data-k="kind" data-v="ind" class="'+(g?'':'on')+'">'+ICO_IND+'<b>Individual</b><span>1 deportista &middot; varias estaciones</span></button>')
-    +'<button type="button" data-k="kind" data-v="grp" class="'+(g?'on':'')+'"><span class="mx-chips"><i style="background:#b03020"></i><i style="background:#1f5fbf"></i><i style="background:#1e8a3c"></i><i style="background:#f4f4f2"></i></span><b>Grupos</b><span>Equipos en carrera</span></button></div>';
+  if(g) h+='<div class="mx-card"><div class="mx-lbl">Sala de hoy</div>'+seg('fresh',[['new','Nueva (de cero)'],['keep','Seguir la de hoy']],M.fresh)+'</div>';
+  h+='<div class="mx-card">';
   if(g){ h+='<div class="mx-lbl">Equipos &middot; nombre opcional</div>'+seg('nT',[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-tn">'; for(t=1;t<=M.nT;t++) h+='<input type="text" data-tn="'+t+'" maxlength="10" autocomplete="off" placeholder="'+TEAMS[t].n+'" value="'+esc(M.tn[t]||'')+'" style="border-left-color:'+(t===4?'#d0d0d0':TEAMS[t].c)+'" aria-label="Nombre del equipo '+TEAMS[t].n+'">'; h+='</div>'; }
-  o.forEach(function(r){ h+='<div class="mx-lbl">'+esc(r.label)+'</div>'+seg(r.k,r.items,M.cfg[r.k]); });
+  var oo=o.slice(); while(oo.length){ var r1=oo.shift(), r2=(oo.length && r1.items.length<=3 && oo[0].items.length<=3)?oo.shift():null;   /* dos opciones cortas en la misma fila */
+    if(r2) h+='<div class="mx-two"><div><div class="mx-lbl">'+esc(r1.label)+'</div>'+seg(r1.k,r1.items,M.cfg[r1.k])+'</div><div><div class="mx-lbl">'+esc(r2.label)+'</div>'+seg(r2.k,r2.items,M.cfg[r2.k])+'</div></div>';
+    else h+='<div class="mx-lbl">'+esc(r1.label)+'</div>'+seg(r1.k,r1.items,M.cfg[r1.k]); }
   var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
-  h+='<div class="mx-hint">'+(g?(isEnd()?'Fallo = el equipo se queda con lo completado. ':'Fallo = equipo eliminado. '):'Un fallo termina. ')+esc(rl)+'</div></div>';
+  h+='<div class="mx-hint">'+(g?'Si alguien falla, lo vuelve a hacer. ':'Un fallo termina. ')+esc(rl)+'</div></div>';
+  if(g) h+='<div class="mx-card"><div class="mx-lbl">Competici&oacute;n &middot; al mejor de</div><div class="mx-two"><div><div class="mx-lbl">Juegos x set</div>'+seg('cg',[['1','1'],['3','3'],['5','5']],M.cg)+'</div><div><div class="mx-lbl">Sets x partido</div>'+seg('cs',[['1','1'],['3','3'],['5','5']],M.cs)+'</div></div></div>';
   h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['dir','Solo dirijo'],['est',g?'Juego (Rojo)':'Participa']],M.role0)   /* 29-nov (Roberto): Solo dirijo a la izquierda y por defecto */;
   if(!(g && M.role0==='dir')){
     h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
     var hs=homeSport(); if(!g && hs) h+='<select id="mxAthSp">'+hs.innerHTML+'</select>';
     h+='</div>';
   }
-  h+='</div><div class="mx-err" id="mxCreateErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="red" data-a="docreate">Seguir</button></div></div>';
+  h+='</div><div class="mx-err" id="mxCreateErr"></div><div class="mx-rbrow"><div class="mx-rb"><button type="button" class="red" data-a="docreate">Abrir</button></div></div>';
   q('mxCreate').innerHTML=h;
   var ii=q('mxAthIni'); if(ii) ii.addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
   var sp=q('mxAthSp'); if(sp && keepSp) sp.value=keepSp;
@@ -2500,43 +2548,66 @@ function codeLoad(){ try{ var o=JSON.parse(localStorage.getItem('rds_mp_code')||
 function create(){
   var g=M.kind==='grp', play=M.role0!=='dir', ini=((q('mxAthIni')||{}).value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3), sport=(q('mxAthSp')||{}).value||'';
   if(!ini && (!g || play)){ msg('mxCreateErr', g?'Escribe tus iniciales para jugar.':'Escribe las iniciales del deportista.'); return; }
-  var base={kind:g?'grp':'ind', v:2, app:A().id, created:'__TS__', coach:M.sid, state:'lobby', round:0, tPlay:0, cfg:M.cfg, set:{}, end:{}}, code, k;
+  var base={kind:g?'grp':'ind', v:3, app:A().id, created:'__TS__', coach:M.sid, state:'lobby', round:0, tPlay:0, cfg:M.cfg, set:{}, end:{}, open:true, comp:{g:M.cg, s:M.cs}}, code, k;
   if(g){ code='g'+dayBase(); base.day=dayKey(); base.nT=M.nT; base.pl={}; if(play) base.pl[M.sid]={t:1, ini:ini}; base.tm={}; base.tn={}; for(k=1;k<=M.nT;k++){ base.tm[k]={step:0}; if(M.tn[k]) base.tn[k]=M.tn[k]; } base.win=0; }
   else { do{ code=String(1000+Math.floor(Math.random()*9000)); }while(Math.floor(+code/10)===dayBase());   /* que no coincida con un codigo de equipo de hoy */ base.ini=ini; base.sport=sport; base.st={}; if(play) base.st[M.sid]={n:1}; base.nSt=play?1:0; base.step=0; base.active=''; base.prev=''; base.hits={}; }
-  msg('mxCreateErr','Creando sala...');
-  (g ? T().put(code,function(old){   /* sala de equipos del dia: se crea o se sustituye; los jugadores de hoy que ya estaban se quedan */
-        if(old && old.day===dayKey() && old.pl){ var k2; for(k2 in old.pl){ if(k2!==M.sid && old.pl[k2].t>=1 && old.pl[k2].t<=M.nT) base.pl[k2]=old.pl[k2]; } }
-        return base; })
-     : T().create(code,base)).then(function(){ msg('mxCreateErr',''); M.role='coach'; attach(code); })
+  msg('mxCreateErr','Abriendo sala...');
+  if(g && M.fresh==='keep'){   /* Seguir la de hoy: la misma sala (jugadores, marcador y partida) y se vuelve a abrir */
+    T().tx(code,function(d){ return (d && d.kind==='grp' && d.day===dayKey())?{open:true, coach:M.sid}:null; }).then(function(ok){
+      if(ok){ msg('mxCreateErr',''); M.role='coach'; meSave(code); attach(code); return; }
+      msg('mxCreateErr','Hoy no hay sala en esta app: elige Nueva.'); }).catch(function(e){ msg('mxCreateErr','No se pudo abrir ('+((e&&e.code)||(e&&e.message)||'error')+').'); });
+    return;
+  }
+  (g ? T().put(code,function(){ return base; })   /* Nueva (de cero): sala limpia, sin jugadores ni marcador */
+     : T().create(code,base)).then(function(){ msg('mxCreateErr',''); M.role='coach'; meSave(code); attach(code); })
     .catch(function(e){ msg('mxCreateErr',(e&&e.message==='exists')?'Ese código ya existe, prueba otra vez.':'No se pudo crear la sala ('+((e&&e.code)||(e&&e.message)||'error')+').'); });
 }
 /* ---------- unirse ---------- */
 function join(){
   try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}   /* se quita el teclado */
-  var code=(q('mxCode').value||'').replace(/\D/g,''), sid=M.sid;
+  var code=(q('mxCode').value||'').replace(/\D/g,'');
   if(code.length!==4){ msg('mxJoinErr','Escribe el código de 4 cifras.'); return; }
+  msg('mxJoinErr','Comprobando...');
+  sha('rds-multi-admin:'+code).then(function(h){ if(h===ADMIN_H){ msg('mxJoinErr',''); adminEnter(); return; } joinCode(code); }).catch(function(){ joinCode(code); });
+}
+function joinCode(code){
+  if(M.entry==='grp') return joinGrp(code);
+  meUse(code); var sid=M.sid;
   msg('mxJoinErr','Uniendo...');
   T().tx(code,function(d){
     if(!d) throw new Error('nada');
     if(d.app && d.app!==A().id) throw new Error('otra');
-    if(d.st && d.st[sid]) return null;
+    if(d.kind!=='ind') throw new Error('nada');
+    if(d.st && d.st[sid]) return null;   /* vuelve a su estacion, tambien a mitad de partida */
     if(d.state!=='lobby') throw new Error('empezada');
     var u={}; u['st.'+sid]={n:(d.nSt||0)+1}; u.nSt=(d.nSt||0)+1; return u;
-  }).then(function(){ msg('mxJoinErr',''); M.role='st'; codeSave(code); attach(code); })
-    .catch(function(e){ var m=e&&e.message; if(m==='nada') return joinGrp(code); joinErr(m,e); });
+  }).then(function(){ msg('mxJoinErr',''); M.role='st'; meSave(code); attach(code); })
+    .catch(function(e){ joinErr(e&&e.message,e); });
 }
 function joinErr(m,e){ msg('mxJoinErr', m==='nada'?'No existe ninguna sala con ese código.':(m==='empezada'?'Esa sala ya ha empezado.':(m==='otra'?'Ese código es de otra app.':'No se pudo entrar ('+((e&&e.code)||m||'error')+').'))); }
 function joinGrp(code){
-  var base=code.slice(0,3), t=parseInt(code.charAt(3),10), sid=M.sid, ini=(q('mxIni').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  var base=code.slice(0,3), t=parseInt(code.charAt(3),10), ini=(q('mxIni').value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  if(+base!==dayBase() || !(t>=1 && t<=4)){ msg('mxJoinErr','Ese no es un código de equipo de hoy.'); return; }
+  if(!ini){ msg('mxJoinErr','Escribe tus iniciales (INI) para jugar en un equipo.'); try{ q('mxIni').focus(); }catch(_){} return; }
+  meUse('g'+base); var sid=M.sid;
+  msg('mxJoinErr','Uniendo...');
   T().tx('g'+base,function(d){
-    if(!d || d.kind!=='grp' || !(t>=1 && t<=d.nT)) throw new Error('nada');
+    if(!d || d.kind!=='grp' || !d.open) throw new Error('cerrada');
     if(d.app && d.app!==A().id) throw new Error('otra');
-    if(d.pl && d.pl[sid]) return null;
-    if(!ini) throw new Error('ini');
-    if(d.state!=='lobby') throw new Error('empezada');
-    var u={}; u['pl.'+sid]={t:t, ini:ini}; return u;
-  }).then(function(){ msg('mxJoinErr',''); M.role='pl'; codeSave(code); attach('g'+base); })
-    .catch(function(e){ var m=e&&e.message; if(m==='ini'){ msg('mxJoinErr','Escribe tus iniciales (INI) para jugar en un equipo.'); try{ q('mxIni').focus(); }catch(_){} return; } joinErr(m,e); });
+    if(d.pl && d.pl[sid]) return null;   /* vuelve a SU equipo, tambien a mitad de partida */
+    if(!(t<=d.nT)) throw new Error('equipo');
+    var u={}; u['pl.'+sid]={t:t, ini:ini}; return u;   /* tambien se puede entrar con la partida empezada: le tocaran turnos */
+  }).then(function(){ waitOff(); msg('mxJoinErr',''); M.role='pl'; codeSave(code); meSave('g'+base); attach('g'+base); })
+    .catch(function(e){ var m=e&&e.message;
+      if(m==='cerrada'){ msg('mxJoinErr',''); waitGrp(code, t, ini); return; }
+      if(m==='equipo'){ msg('mxJoinErr','Hoy no hay equipo '+TEAMS[t].n+' en esta sala.'); return; }
+      joinErr(m,e); });
+}
+function waitGrp(code, t, ini){   /* sala cerrada: esperar a que el entrenador la abra y entrar solo */
+  waitOff(); codeSave(code);
+  q('mxWaitTeam').innerHTML='<div class="mx-team"><div class="mx-th" style="background:'+TEAMS[t].c+';color:'+TEAMS[t].t+'"><span>'+TEAMS[t].n+'</span><b>'+code+'</b></div><div class="mx-ms"><span class="mx-m">'+esc(ini)+'</span></div></div>';
+  view('wait');
+  M.waitUn=T().watch('g'+code.slice(0,3), function(d){ if(d && d.kind==='grp' && d.open && M.view==='wait'){ waitOff(); joinGrp(code); } });
 }
 function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.unsub=T().watch(code,onRoom); }
 /* ---------- ayudas ---------- */
@@ -2555,6 +2626,17 @@ function pair(d,team){ return d.kind==='grp' ? members(d,team).length===2 : stat
 /* 28-nov (Roberto, memorias): MPA.endless = HASTA QUE FALLEN (cadena). Fallo = el equipo se queda con lo completado; los demas siguen.
    Si solo queda uno y supera a todos los eliminados, gana en ese momento; si fallan todos, gana el que mas lleva y, a igualdad, el que
    llego ANTES a esa marca. MPA.shown(step) = numero que se ensena (p. ej. cartas de la cadena completada). MPA.grpOnly = sin Individual. */
+/* 2-dic (Roberto): COMPETICION. Un juego = una carrera. El set lo gana quien gane la mayoria de juegos (al mejor de comp.g) y el partido
+   quien gane la mayoria de sets (al mejor de comp.s). Se guarda en d.sc al pulsar Start (como el antiguo marcador global); los
+   resultados muestran lo guardado + el juego que acaba de terminar. Las partidas paradas no cuentan. */
+function need(n){ return Math.floor((+n||1)/2)+1; }
+function scFresh(){ return {set:1, n:0, g:{}, s:{}, champ:0, setw:0}; }
+function scApply(sc0, w, cmp){
+  var sc=sc0?JSON.parse(JSON.stringify(sc0)):scFresh(); if(sc.champ) sc=scFresh(); sc.setw=0; if(!w) return sc;
+  cmp=cmp||{g:1,s:1}; sc.n=(sc.n||0)+1; sc.g[w]=(sc.g[w]||0)+1;
+  if(sc.g[w]>=need(cmp.g)){ sc.s[w]=(sc.s[w]||0)+1; sc.setw=w; if(sc.s[w]>=need(cmp.s)) sc.champ=w; else { sc.set=(sc.set||1)+1; sc.g={}; sc.n=0; } }
+  return sc;
+}
 function isEnd(){ return !!A().endless; }
 function shown(st){ st=st||0; return A().shown?A().shown(st):st; }
 function unitTxt(){ return A().unit||'aciertos'; }
@@ -2595,7 +2677,7 @@ function lobby(d){
       if(!ms.length) h+='<i class="mx-none">Sin jugadores</i>';
       h+='</div></div>';
     }
-    q('mxLHead').textContent=coach?'Entrenador':('Eres '+((me&&me.ini)||'?'));
+    q('mxLHead').textContent=coach?('Entrenador · '+(d.open?'sala abierta':'sala cerrada')):('Eres '+((me&&me.ini)||'?'));
     q('mxLInfo').textContent=coach?(ne.length<2?'Hacen falta al menos 2 equipos con jugadores':'Toca un nombre para cambiarlo de equipo'):'Esperando a que el entrenador empiece';
     ok=ne.length>=2;
   } else {
@@ -2608,7 +2690,7 @@ function lobby(d){
     ok=ss.length>=2;
   }
   q('mxLList').innerHTML=h;
-  q('mxStartW').style.display=coach?'':'none'; M.canStart=ok; q('mxLInfo').style.color='';   /* 29-nov (Roberto): Start siempre con el mismo aspecto que Seguir (sin apagarlo); si faltan equipos, se avisa al pulsar */
+  q('mxStartW').style.display=coach?'':'none'; q('mxZeroW').style.display=(coach && d.kind==='grp')?'':'none'; M.canStart=ok; q('mxLInfo').style.color='';   /* 29-nov (Roberto): Start siempre con el mismo aspecto que Seguir (sin apagarlo); si faltan equipos, se avisa al pulsar */
   view('lobby');
 }
 function move(sid){
@@ -2628,7 +2710,8 @@ function start(){
       if(d.state==='end' && (d.end||{}).r!=='stop'){ played++; if(d.win) wins[d.win]=(wins[d.win]||0)+1; }   /* marcador global de la sala */
       for(t=1;t<=d.nT;t++){ m=members(d,t); tm[t]=m.length?{step:0, active:m[Math.floor(Math.random()*m.length)], prev:'', out:false, fin:0, hits:{}, fail:{}}:{step:0, empty:true, out:true}; }
       var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
-      return {state:'count', set:sg, tm:tm, round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played};
+      var sc1=scApply(d.sc, (d.state==='end' && (d.end||{}).r!=='stop' && !(d.sc && d.sc.zr===d.round))?d.win:0, d.comp); delete sc1.zr; if(sc1.champ) sc1=scFresh(); sc1.setw=0;   /* tras ganar el partido empieza otro */
+      return {state:'count', set:sg, tm:tm, round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played, sc:sc1};
     }
     var ss=stations(d); if(ss.length<2) return null;
     var si=A().newSet(d.cfg||{},'ind',ss); if(A().surprise) si.__w=surpW(d.cfg);
@@ -2648,7 +2731,7 @@ function stopGame(){ T().tx(M.code,function(r){ if(!r || (r.state!=='play' && r.
 function endTurn(){ if(M.clean){ try{ M.clean(); }catch(e){} M.clean=null; } M.turnKey=''; M.busy=false; var p=q('mxPlay'); if(p) p.classList.remove('on'); }
 function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null si no */
   if(d.state!=='play') return null;
-  if(d.kind==='grp'){ var me=d.pl&&d.pl[M.sid]; if(!me) return null; var R=d.tm[me.t]||{}; return (!R.out && R.active===M.sid && R.step<total(d))?{step:R.step, team:me.t}:null; }
+  if(d.kind==='grp'){ var me=d.pl&&d.pl[M.sid]; if(!me) return null; var R=d.tm[me.t]||{}; return (!R.out && R.active===M.sid && R.step<total(d))?{step:R.step, team:me.t, tr:R.try||0}:null; }
   return (d.active===M.sid && d.step<total(d))?{step:d.step, team:0}:null;
 }
 /* 28-nov: ctx.hits (aciertos ya hechos: hits[n] = turno n-1, {s, rt, pts, x}) y ctx.names (sid -> INI o 'E1') para que el adaptador pueda
@@ -2656,7 +2739,7 @@ function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null 
 function ctxOf(d,step,team){ var nm={}, k; if(d.kind==='grp'){ for(k in (d.pl||{})) nm[k]=d.pl[k].ini||'?'; } else { for(k in (d.st||{})) nm[k]='E'+d.st[k].n; }
   return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round,
     hits:(d.kind==='grp'?((d.tm&&d.tm[team]&&d.tm[team].hits)||{}):(d.hits||{})), names:nm,
-    act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), miss:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).miss||0):(d.miss||0)), pg:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).pg||null):null)}; }
+    act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), tries:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).try||0):0), miss:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).miss||0):(d.miss||0)), pg:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).pg||null):null)}; }
 /* 28-nov: el movil al que le toca puede publicar su PROGRESO dentro del turno (p. ej. cartas acertadas de la cadena) para que lo vean
    sus companeros: window.mpProgress(n) -> tm.<equipo>.pg = {s: turno, n} (los demas lo reciben en idleUpd como ctx.pg) */
 /* 29-nov (Ball): FALLOS que no terminan a la primera, contados en toda la partida del equipo (Grupos) o del deportista (Individual):
@@ -2706,7 +2789,7 @@ function play(d){
   if(!part){ endTurn(); return; }
   var mt=myTurn(d), stage=q('mxStage');
   if(mt){
-    var key=d.round+':'+(team||0)+':'+mt.step;
+    var key=d.round+':'+(team||0)+':'+mt.step+':'+(mt.tr||0);   /* nuevo intento tras un fallo = turno nuevo */
     if(M.turnKey!==key){
       endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
       var cx=ctxOf(d,mt.step,team), doneCalled=false;
@@ -2722,7 +2805,7 @@ function play(d){
   }
   if(M.turnKey) endTurn();
   var R=d.kind==='grp'?(d.tm[team]||{}):null, step=R?R.step:d.step;
-  var ik=d.round+':'+d.state+':'+step+':'+(R&&R.out?'x':'')+':'+(d.kind==='grp'?R.active:d.active);
+  var ik=d.round+':'+d.state+':'+step+':'+(R&&R.out?'x':'')+':'+(d.kind==='grp'?R.active:d.active)+':'+(R?(R.try||0):0);
   var c2=ctxOf(d,step,team); c2.out=!!(R&&R.out); c2.fin=!!(R && (R.step||0)>=total(d)); c2.playing=playing;
   if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
   else if(A().idleUpd){ try{ A().idleUpd(stage,c2); }catch(e){ console.warn(e); } }   /* cambios sin nuevo turno (p. ej. progreso del que responde) */
@@ -2769,8 +2852,12 @@ function result(d0, mt, team, res){
       if(!r || r.state!=='play') return null;
       var u={};
       if(r.kind==='grp'){
-        var R=r.tm&&r.tm[team]; if(!R || R.out) return null;
-        var p='tm.'+team+'.'; u[p+'out']=true; u[p+'fail']={s:sid, msg:res.msg||'Fallo', at:'__TS__'};
+        var R=r.tm&&r.tm[team]; if(!R || R.out || R.active!==sid || R.step!==step0) return null;
+        /* 2-dic (Roberto): el fallo NO elimina: ese turno no suma y QUIEN FALLA LO VUELVE A HACER (mismo turno, nuevo intento) hasta acertar.
+           Sin tope de fallos: si falla mucho, pierde la carrera. try = intento (cambia la clave del turno), fails = fallos del equipo, pf = por jugador */
+        var p='tm.'+team+'.'; u[p+'try']=(R.try||0)+1; u[p+'fails']=(R.fails||0)+1; u[p+'pf.'+sid]=((R.pf||{})[sid]||0)+1; u[p+'fail']={s:sid, msg:res.msg||'Fallo', at:'__TS__'}; u[p+'pg']='__DEL__';
+        if(!A().failOut) return u;
+        u[p+'out']=true;
         var alive=teamsIn(r).filter(function(x){ return x!==team && !r.tm[x].out; });
         if(isEnd()){
           var mo=R.step||0; teamsIn(r).forEach(function(x){ if(x!==team && r.tm[x].out) mo=Math.max(mo, r.tm[x].step||0); });
@@ -2794,7 +2881,7 @@ function rcOrder(d,ts){ return ts.slice().sort(function(a,b){ var X=d.tm[a]||{},
 function rcSay(txt,col){ var o=q('mrTk'); if(!o) return; var s=document.createElement('span'); s.id='mrTk'; s.textContent=txt; if(col) s.style.color=col; o.parentNode.replaceChild(s,o); }
 function rcBuild(d,ts,key){
   var tot=total(d), h='<div class="mr"><div class="mr-top"><span class="mr-live" id="mrLive"><i></i><span>EN DIRECTO</span></span><span class="mr-code">Sala '+esc(M.code.slice(1))+'</span><button type="button" class="mr-x" data-a="stop" aria-label="Parar">&#10005;</button></div>'
-    +'<div class="mr-clk"><small>TIEMPO DE CARRERA</small><b id="mrClk">0,0<span>s</span></b><div class="mr-meta">'+(isEnd()?'Hasta que fallen &middot; '+esc(unitTxt()):(isPts()?'Meta: '+tot+' ejercicios &middot; gana quien m&aacute;s suma':'Meta: '+tot+' aciertos'))+'</div></div>'
+    +'<div class="mr-clk"><small>TIEMPO DE CARRERA</small><b id="mrClk">0,0<span>s</span></b><div class="mr-meta">'+(isEnd()?'Hasta que fallen &middot; '+esc(unitTxt()):(isPts()?'Meta: '+tot+' ejercicios &middot; gana quien m&aacute;s suma':'Meta: '+shown(tot)+' '+esc(unitTxt())))+'</div></div>'
     +'<div class="mr-ln'+(ts.length>=4?' n4':'')+(isPts()?' pts':'')+'">'+(isEnd()?'<div class="mr-need" id="mrNeed"><span></span></div>':'<div class="mr-fin"></div><div class="mr-flag">META</div>')+'<div class="mr-st"></div>';
   ts.forEach(function(t){ var X=TEAMS[t];
     h+='<div class="mr-l" id="mrL'+t+'"><span class="mr-gap" id="mrG'+t+'"></span><span class="mr-xo">ELIMINADO</span><div class="mr-trk"><div class="mr-tr" id="mrR'+t+'" style="background:linear-gradient(0deg,'+X.k+'d0,'+X.k+')"></div>'
@@ -2820,13 +2907,13 @@ function race(d){
   var ts=teamsIn(d), key=d.round+':'+ts.join(','), tot=total(d);
   if(!M.rc || M.rc.key!==key) rcBuild(d,ts,key);
   var R=M.rc, ord=rcOrder(d,ts), lead=ord[0], LD=d.tm[lead]||{}, mx=0;
-  R.tot=tot;
+  R.tot=A().shown?shown(tot):tot;
   if(isEnd()){ var smx=0; ts.forEach(function(t){ smx=Math.max(smx, shown((d.tm[t]||{}).step)); }); R.tot=Math.max(8, smx+3); }   /* hasta que fallen: escala que crece */
   ord.forEach(function(t,i){
     var S=d.tm[t]||{}, st=Math.min(S.step||0,tot), tk=q('mrT'+t), pe=q('mrP'+t);
     if(st>mx) mx=st;
-    R.tg[t]=isEnd()?shown(st):st;
-    tk.firstChild.textContent=(S.out && !isEnd())?'✕':(isEnd()?shown(st):st);
+    R.tg[t]=A().shown?shown(st):st;
+    tk.firstChild.textContent=(S.out && !isEnd())?'✕':(A().shown?shown(st):st);
     tk.classList.toggle('lead', t===lead && !S.out && rcVal(d,t)>0); tk.classList.toggle('out',!!S.out);
     q('mrL'+t).classList.toggle('out',!!S.out);
     pe.innerHTML=(S.out && !isEnd())?'--':(i+1)+'<sup>&ordm;</sup>'; pe.className='mr-pos'+(i===0&&(!S.out||isEnd())?' p1':'');
@@ -2852,8 +2939,9 @@ function race(d){
     if(!msgd && P.lead && lead!==P.lead && !LD.out && rcVal(d,lead)>rcVal(d,P.lead)){ rcSay(tname(d,lead)+' adelanta a '+tname(d,P.lead), TEAMS[lead].k); msgd=true; }
     if(!msgd && !R.said3 && !isPts() && !isEnd() && tot>5 && mx>=tot-3){ R.said3=true; rcSay('¡Últimos 3! '+tname(d,lead)+' en cabeza','#c08f00'); }
   }
-  var po={}; ts.forEach(function(t){ po[t]=!!(d.tm[t]||{}).out; });
-  R.prev={lead:lead, out:po}; R.st=d.state;
+  if(P && d.state==='play' && !msgd){ ts.forEach(function(t){ var S=d.tm[t]||{}; if(!msgd && (S.fails||0)>((P.fl||{})[t]||0)){ var f=S.fail||{}, w=d.pl&&d.pl[f.s]; rcSay(tname(d,t)+' falla'+(w?' ('+w.ini+')':'')+': repite', '#d02020'); msgd=true; } }); }
+  var po={}, fl={}; ts.forEach(function(t){ po[t]=!!(d.tm[t]||{}).out; fl[t]=(d.tm[t]||{}).fails||0; });
+  R.prev={lead:lead, out:po, fl:fl}; R.st=d.state;
   if(!R.raf) R.raf=requestAnimationFrame(rcLoop);
 }
 /* fin de la carrera (entrenador que dirige): ganador encima de la pista; al tocar, end() con los resultados de todos */
@@ -2866,7 +2954,7 @@ function raceFin(d){
   var W=TEAMS[d.win], wn=tname(d,d.win), ms=(e.at && d.tPlay)?(e.at-d.tPlay):0, sub='';
   var lv=q('mrLive'); if(lv){ lv.classList.add('off'); lv.lastChild.textContent='FINAL'; }
   if(ms) q('mrClk').innerHTML=(ms/1000).toFixed(1).replace('.',',')+'<span>s</span>';
-  if(e.r==='done'){ sub=total(d)+' aciertos en '+secs(ms); rcSay('¡META! '+wn+' '+total(d)+'/'+total(d)+' en '+secs(ms), W.k); }
+  if(e.r==='done'){ sub=shown(total(d))+' '+unitTxt()+' en '+secs(ms); rcSay('¡META! '+wn+' '+shown(total(d))+' '+unitTxt()+' en '+secs(ms), W.k); }
   else if(e.r==='chain'){ var ws=shown((d.tm[d.win]||{}).step); sub=ws+' '+unitTxt(); rcSay(wn+' gana con '+ws+' '+unitTxt(), W.k); }
   else if(e.r==='pts'){ sub=teamPts(d,d.win)+' puntos'; rcSay(wn+' gana con '+teamPts(d,d.win)+' puntos', W.k); }
   else { sub='Los demás equipos han fallado'; rcSay(wn+' gana: los demás, eliminados', W.k); }
@@ -2897,14 +2985,14 @@ function end(d){
       if(isEnd()) big=shown(R.step)+'<small>'+esc(unitTxt())+'</small>';
       else if(isPts()) big=(R.out?'<span style="color:#e84030">ELIM.</span>':teamPts(d,t))+'<small>'+(R.out?teamPts(d,t)+' ':'')+'puntos</small>';
       else if(R.out) big='<span style="color:#e84030">ELIM.</span><small>'+(R.step||0)+((R.step||0)===1?' acierto':' aciertos')+'</small>';
-      else if(R.fin && d.tPlay) big=secs(R.fin-d.tPlay)+'<small>'+(R.step||0)+'/'+tt0+'</small>';
-      else big=(R.step||0)+'/'+tt0+'<small>aciertos</small>';
+      else if(R.fin && d.tPlay) big=secs(R.fin-d.tPlay)+'<small>'+shown(R.step||0)+'/'+shown(tt0)+(R.fails?' &middot; '+R.fails+(R.fails===1?' fallo':' fallos'):'')+'</small>';
+      else big=shown(R.step||0)+'/'+shown(tt0)+'<small>'+esc(unitTxt())+(R.fails?' &middot; '+R.fails+(R.fails===1?' fallo':' fallos'):'')+'</small>';
       sub+='<div class="mq-c'+(t===d.win?' win':'')+'" style="border-left-color:'+(t===4?'#e8e8e8':X.c)+'"><div class="mq-h"><span class="mr-pos" style="color:'+X.k+'">'+((R.out && !isEnd())?'&#10005;':(i+1)+'<sup>&ordm;</sup>')+'</span>'
         +'<div class="mq-w"><b style="color:'+X.k+'">'+esc(tname(d,t))+'</b><span>'+(isPts()?(R.step||0)+'/'+tt0+' ejercicios':(tk?'Media '+fmt(tr/tk):'&nbsp;'))+'</span></div><div class="mq-big">'+big+'</div></div>';
-      if(R.out) sub+='<div class="mq-x">'+(d.pl[f.s]?'Fallo de '+esc(d.pl[f.s].ini)+': ':'Fallo: ')+esc(f.msg||'')+'</div>';
+      if(R.out && R.fail) sub+='<div class="mq-x">'+(d.pl[f.s]?'Fallo de '+esc(d.pl[f.s].ini)+': ':'Fallo: ')+esc(f.msg||'')+'</div>';
       var ps=ms.slice().sort(function(x,y){ var A1=agg[x], B1=agg[y]; if(isPts()) return B1.p-A1.p; if(!A1.k||!B1.k) return (B1.k?1:0)-(A1.k?1:0); return A1.rt/A1.k-B1.rt/B1.k; });
       sub+='<div class="mq-g" style="grid-template-rows:repeat('+Math.max(1,Math.ceil(ps.length/2))+',auto)">';
-      ps.forEach(function(s){ var a=agg[s]; sub+='<div class="mq-p"><b>'+esc(d.pl[s].ini||'?')+(s===M.sid?'*':'')+'</b><i>'+a.c+' &middot; '+(isPts()?a.p+' pts':(a.k?fmt(a.rt/a.k):'--'))+'</i></div>'; });
+      ps.forEach(function(s){ var a=agg[s]; var nf=((R.pf||{})[s]||0); sub+='<div class="mq-p"><b>'+esc(d.pl[s].ini||'?')+(s===M.sid?'*':'')+'</b><i>'+a.c+' &middot; '+(isPts()?a.p+' pts':(a.k?fmt(a.rt/a.k):'--'))+(nf?' &middot; <span style="color:#d02020">'+nf+(nf===1?' fallo':' fallos')+'</span>':'')+'</i></div>'; });
       sub+='</div></div>';
     });
     sub+='</div>';
@@ -2924,8 +3012,15 @@ function end(d){
   q('mxEndT').textContent=tit; q('mxEndS').innerHTML=sub;
   var cm=cam.length?cam.reduce(function(a,b){ return a+b; },0)/cam.length:0;
   q('mxEndNet').textContent=(cam.length && !isEnd())?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
-  q('mxAgainW').style.display=coach?'':'none';
-  if(d.kind==='grp'){   /* marcador global: lo guardado + esta partida (si no se ha parado) */
+  q('mxAgainW').style.display=coach?'':'none'; q('mxZeroE').style.display=(coach && d.kind==='grp')?'':'none';
+  if(d.kind==='grp' && d.comp){   /* 2-dic: marcador de la COMPETICION, en pequeno junto a Start */
+    var cp=d.comp, vw=scApply(d.sc, (e.r!=='stop' && !(d.sc && d.sc.zr===d.round))?d.win:0, cp), tsx=teamsIn(d), tt2, hd2, rr='';
+    if(vw.champ) hd2='&iexcl;Partido para <span style="color:'+TEAMS[vw.champ].k+'">'+esc(tname(d,vw.champ))+'</span>!';
+    else if(vw.setw) hd2='Set '+((vw.set||2)-1)+' para <span style="color:'+TEAMS[vw.setw].k+'">'+esc(tname(d,vw.setw))+'</span>';
+    else hd2='Set '+(vw.set||1)+' &middot; juego '+(vw.n||0)+(cp.g>1?' de '+cp.g:'');
+    for(tt2=0;tt2<tsx.length;tt2++){ var x2=tsx[tt2]; rr+='<tr><td style="color:'+TEAMS[x2].k+'">'+esc(tname(d,x2))+'</td><td>'+((vw.champ||vw.setw)&&!vw.champ?0:(vw.g[x2]||0))+'</td><td>'+(vw.s[x2]||0)+'</td></tr>'; }
+    q('mxTally').innerHTML='<div class="mq-tt">'+hd2+'</div><table class="mq-cp"><tr><th></th><th>Juegos</th><th>Sets</th></tr>'+rr+'</table><div class="mq-cpn">Juegos x set: '+cp.g+' &middot; Sets x partido: '+cp.s+'</div>';
+  } else if(d.kind==='grp'){   /* marcador global: lo guardado + esta partida (si no se ha parado) */
     var tl=Object.assign({}, d.wins||{}), np=d.played||0, th='', tt;
     if(e.r!=='stop'){ np++; if(d.win) tl[d.win]=(tl[d.win]||0)+1; }
     for(tt=1;tt<=(d.nT||2);tt++){ if(!members(d,tt).length && !tl[tt]) continue; th+='<div class="mq-tc" style="border-left-color:'+(tt===4?'#e8e8e8':TEAMS[tt].c)+'"><span style="color:'+TEAMS[tt].k+'">'+esc(tname(d,tt))+'</span><b>'+(tl[tt]||0)+'</b></div>'; }
