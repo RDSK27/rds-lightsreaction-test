@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v75</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v76</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2076,6 +2076,7 @@ window.fbLoad=async function(mode,stim,total){
      seguidas). Un fallo TERMINA. Resultado = MEDIA de los tiempos de reaccion de cada movil (el tiempo total real es informativo).
    - GRUPOS: 2-4 equipos ROJO/AZUL/VERDE/BLANCO, un codigo por equipo (sala g+3 cifras, equipo = 4.a cifra), el turno salta a un
      companero al azar. Carrera en TIEMPO REAL (reloj del servidor). Fallo = equipo ELIMINADO; si solo queda uno, gana.
+   - DUELOS (3-dic-2026): Grupos con 2 equipos en formato 1 contra 1, todos a la vez (ver bloque DUELOS).
    No se guardan resultados. Pruebas sin Firebase: index.html?multi=local (varias pestanas; salas en localStorage).
    ADAPTADOR window.MPA = {
      id:'reaction', name:'Reaction',                       // id -> coleccion rooms_<id>
@@ -2100,7 +2101,7 @@ var TEAMS=[null,{n:'Rojo',c:'#b03020',f:'#b03020',t:'#fff',l:'#e84030',k:'#d23a2
 /* 28-nov (Roberto): NOMBRE opcional de cada equipo (p. ej. DELANTEROS), lo pone el entrenador en Crear sala; se guarda en la sala (d.tn) */
 function tname(d,t){ var n=d&&d.tn&&d.tn[t]; return n?String(n):TEAMS[t].n; }
 function tnClean(v){ return String(v||'').replace(/[^0-9A-Za-zÀ-ÿ ]/g,'').replace(/^\s+/,'').toUpperCase().slice(0,10); }
-var M={ built:false, on:false, code:'', sid:'', role:'', d:null, unsub:null, view:'', kind:'ind', nT:2, role0:'dir', entry:'grp', cg:3, cs:3, fresh:'new', waitUn:null, cfg:{}, tn:['','','','',''], rc:null,
+var M={ built:false, on:false, code:'', sid:'', role:'', d:null, unsub:null, view:'', kind:'ind', nT:2, role0:'dir', entry:'grp', cg:3, cs:3, fresh:'new', dm:'race', dsel:'', dEnd:-1, waitUn:null, cfg:{}, tn:['','','','',''], rc:null,
         turnKey:'', clean:null, busy:false, idleKey:'', cdIv:0, tickIv:0, tLocal:0, lastRound:-1, wl:null, ac:null };
 function q(id){ return document.getElementById(id); }
 function A(){ return window.MPA; }
@@ -2131,7 +2132,8 @@ var FBT={
   put:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ t.set(ref,prep(x.F,fn(s.exists()?conv(s.data()):null))); }); }); }); },
   watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?conv(s.data({serverTimestamps:'estimate'})):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
   tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?conv(s.data()):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
-  del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); }
+  del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); },
+  up:function(c,u){ return fb().then(function(x){ return x.F.updateDoc(x.F.doc(x.db,col(),c), prep(x.F,u)); }); }   /* 3-dic: duelos, cada jugador solo escribe lo suyo */
 };
 var LOC=(function(){
   var subs={};
@@ -2146,7 +2148,8 @@ var LOC=(function(){
     put:function(c,fn){ return new Promise(function(ok){ localStorage.setItem(key(c),JSON.stringify(fix(fn(rd(c))))); emit(c); ok(); }); },
     watch:function(c,f){ (subs[c]=subs[c]||[]).push(f); setTimeout(function(){ f(rd(c)); },0); return function(){ subs[c]=(subs[c]||[]).filter(function(g){ return g!==f; }); }; },
     tx:function(c,fn){ return new Promise(function(ok,ko){ var d=rd(c), u; try{ u=fn(d); }catch(e){ return ko(e); } if(!u) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); },
-    del:function(c){ localStorage.removeItem(key(c)); emit(c); return Promise.resolve(); }
+    del:function(c){ localStorage.removeItem(key(c)); emit(c); return Promise.resolve(); },
+    up:function(c,u){ return new Promise(function(ok){ var d=rd(c); if(!d) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); }
   };
 })();
 function T(){ return local()?LOC:FBT; }
@@ -2435,7 +2438,7 @@ function onClick(e){
   ac();
   var b=e.target.closest?e.target.closest('[data-a],[data-k]'):null; if(!b) return;
   var k=b.getAttribute('data-k');
-  if(k){ var v=b.getAttribute('data-v'); if(k==='kind'){ M.kind=v; defaults(); } else if(k==='nT') M.nT=+v; else if(k==='role') M.role0=v; else if(k==='cg') M.cg=+v; else if(k==='cs') M.cs=+v; else if(k==='fresh') M.fresh=v; else M.cfg[k]=v; drawCreate(); return; }
+  if(k){ var v=b.getAttribute('data-v'); if(k==='kind'){ M.kind=v; defaults(); } else if(k==='nT') M.nT=+v; else if(k==='role') M.role0=v; else if(k==='cg') M.cg=+v; else if(k==='cs') M.cs=+v; else if(k==='fresh') M.fresh=v; else if(k==='dm'){ M.dm=v; if(v==='duel') M.nT=2; } else M.cfg[k]=v; drawCreate(); return; }
   var a=b.getAttribute('data-a');
   if(a==='exit') return exit();
   if(a==='menu'){ waitOff(); msg('mxMenuMsg',''); return view('menu'); }
@@ -2451,6 +2454,9 @@ function onClick(e){
   if(a==='stop') return stopGame();
   if(a==='leave') return leave();
   if(a==='move') return move(b.getAttribute('data-sid'));
+  if(a==='dsel') return dsel(b.getAttribute('data-sid'));
+  if(a==='dshuf') return dshuf();
+  if(a==='dlobby'){ if(M.role==='coach') T().tx(M.code,function(r){ return (r && r.state==='end' && !dLive(r))?{state:'lobby'}:null; }).catch(function(){}); return; }   /* duelos: volver a la sala para emparejar de nuevo */
   if(a==='results'){ if(M.rc) M.rc.seen=true; if(M.d && M.d.state==='end') end(M.d); return; }
 }
 function admin(){
@@ -2486,7 +2492,7 @@ function adminEnter(){
 }
 function zero(){   /* De cero: mismos jugadores, marcador (juegos, sets) a cero */
   if(M.role!=='coach') return;
-  T().tx(M.code,function(d){ if(!d || (d.state!=='lobby' && d.state!=='end')) return null; var z=scFresh(); z.zr=d.round||0; return {sc:z, wins:{}, played:0}; })   /* zr: el juego que acaba de terminar ya no cuenta */.then(function(){ var li=q('mxLInfo'); if(li){ li.style.color='#1e8a3c'; li.textContent='Marcador a cero'; } var tl=q('mxTally'); if(tl && M.view==='end') tl.innerHTML='<div class="mq-tt" style="color:#1e8a3c">Marcador a cero</div>'; }).catch(function(){});
+  T().tx(M.code,function(d){ if(!d || (d.state!=='lobby' && d.state!=='end')) return null; var z=scFresh(); z.zr=d.round||0; return {sc:z, wins:{}, played:0, dm:'__DEL__', dres:'__DEL__'}; })   /* zr: el juego que acaba de terminar ya no cuenta */.then(function(){ var li=q('mxLInfo'); if(li){ li.style.color='#1e8a3c'; li.textContent='Marcador a cero'; } var tl=q('mxTally'); if(tl && M.view==='end') tl.innerHTML='<div class="mq-tt" style="color:#1e8a3c">Marcador a cero</div>'; }).catch(function(){});
 }
 /* ---------- entrar / salir ---------- */
 function homeIni(){ var e=q('user-ini-input')||q('user-name-input')||document.querySelector('input[placeholder="INI"]'); return ((e&&e.value)||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); }
@@ -2516,14 +2522,16 @@ function drawCreate(){
   var g=M.kind==='grp', h='', t, o=A().opts(M.kind)||[];
   var keepIni=q('mxAthIni')?q('mxAthIni').value:homeIni(), keepSp=q('mxAthSp')?q('mxAthSp').value:((homeSport()||{}).value||'');
   if(g) h+='<div class="mx-card"><div class="mx-lbl">Sala de hoy</div>'+seg('fresh',[['new','Nueva (de cero)'],['keep','Seguir la de hoy']],M.fresh)+'</div>';
+  if(g && !isEnd()) h+='<div class="mx-card"><div class="mx-lbl">Formato</div>'+seg('dm',[['race','Carrera de equipos'],['duel','Duelos 1 contra 1']],M.dm)+(M.dm==='duel'?'<div class="mx-hint">Dos equipos. Cada jugador se enfrenta a uno del otro equipo, todos a la vez y cada uno en su m&oacute;vil. Gana el equipo con m&aacute;s duelos.</div>':'')+'</div>';   /* 3-dic: duelos */
   h+='<div class="mx-card">';
-  if(g){ h+='<div class="mx-lbl">Equipos &middot; nombre opcional</div>'+seg('nT',[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-tn">'; for(t=1;t<=M.nT;t++) h+='<input type="text" data-tn="'+t+'" maxlength="10" autocomplete="off" placeholder="'+TEAMS[t].n+'" value="'+esc(M.tn[t]||'')+'" style="border-left-color:'+(t===4?'#d0d0d0':TEAMS[t].c)+'" aria-label="Nombre del equipo '+TEAMS[t].n+'">'; h+='</div>'; }
+  var du=g && M.dm==='duel' && !isEnd(); if(du) M.nT=2;
+  if(g){ h+='<div class="mx-lbl">Equipos &middot; nombre opcional</div>'+seg('nT',du?[['2','2']]:[['2','2'],['3','3'],['4','4']],M.nT)+'<div class="mx-tn">'; for(t=1;t<=M.nT;t++) h+='<input type="text" data-tn="'+t+'" maxlength="10" autocomplete="off" placeholder="'+TEAMS[t].n+'" value="'+esc(M.tn[t]||'')+'" style="border-left-color:'+(t===4?'#d0d0d0':TEAMS[t].c)+'" aria-label="Nombre del equipo '+TEAMS[t].n+'">'; h+='</div>'; }
   var oo=o.slice(); while(oo.length){ var r1=oo.shift(), r2=(oo.length && r1.items.length<=3 && oo[0].items.length<=3)?oo.shift():null;   /* dos opciones cortas en la misma fila */
     if(r2) h+='<div class="mx-two"><div><div class="mx-lbl">'+esc(r1.label)+'</div>'+seg(r1.k,r1.items,M.cfg[r1.k])+'</div><div><div class="mx-lbl">'+esc(r2.label)+'</div>'+seg(r2.k,r2.items,M.cfg[r2.k])+'</div></div>';
     else h+='<div class="mx-lbl">'+esc(r1.label)+'</div>'+seg(r1.k,r1.items,M.cfg[r1.k]); }
   var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
   h+='<div class="mx-hint">'+(g?'Si alguien falla, lo vuelve a hacer. ':'Un fallo termina. ')+esc(rl)+'</div></div>';
-  if(g) h+='<div class="mx-card"><div class="mx-lbl">Competici&oacute;n &middot; al mejor de</div><div class="mx-two"><div><div class="mx-lbl">Juegos x set</div>'+seg('cg',[['1','1'],['3','3'],['5','5']],M.cg)+'</div><div><div class="mx-lbl">Sets x partido</div>'+seg('cs',[['1','1'],['3','3'],['5','5']],M.cs)+'</div></div></div>';
+  if(g) h+='<div class="mx-card"><div class="mx-lbl">'+((M.dm==='duel'&&!isEnd())?'Cada duelo':'Competici&oacute;n')+' &middot; al mejor de</div><div class="mx-two"><div><div class="mx-lbl">Juegos x set</div>'+seg('cg',[['1','1'],['3','3'],['5','5']],M.cg)+'</div><div><div class="mx-lbl">Sets x partido</div>'+seg('cs',[['1','1'],['3','3'],['5','5']],M.cs)+'</div></div></div>';
   h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['dir','Solo dirijo'],['est',g?'Juego (Rojo)':'Participa']],M.role0)   /* 29-nov (Roberto): Solo dirijo a la izquierda y por defecto */;
   if(!(g && M.role0==='dir')){
     h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
@@ -2549,11 +2557,12 @@ function create(){
   var g=M.kind==='grp', play=M.role0!=='dir', ini=((q('mxAthIni')||{}).value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3), sport=(q('mxAthSp')||{}).value||'';
   if(!ini && (!g || play)){ msg('mxCreateErr', g?'Escribe tus iniciales para jugar.':'Escribe las iniciales del deportista.'); return; }
   var base={kind:g?'grp':'ind', v:3, app:A().id, created:'__TS__', coach:M.sid, state:'lobby', round:0, tPlay:0, cfg:M.cfg, set:{}, end:{}, open:true, comp:{g:M.cg, s:M.cs}}, code, k;
+  if(g && M.dm==='duel' && !isEnd()){ base.duel=true; M.nT=2; }
   if(g){ code='g'+dayBase(); base.day=dayKey(); base.nT=M.nT; base.pl={}; if(play) base.pl[M.sid]={t:1, ini:ini}; base.tm={}; base.tn={}; for(k=1;k<=M.nT;k++){ base.tm[k]={step:0}; if(M.tn[k]) base.tn[k]=M.tn[k]; } base.win=0; }
   else { do{ code=String(1000+Math.floor(Math.random()*9000)); }while(Math.floor(+code/10)===dayBase());   /* que no coincida con un codigo de equipo de hoy */ base.ini=ini; base.sport=sport; base.st={}; if(play) base.st[M.sid]={n:1}; base.nSt=play?1:0; base.step=0; base.active=''; base.prev=''; base.hits={}; }
   msg('mxCreateErr','Abriendo sala...');
   if(g && M.fresh==='keep'){   /* Seguir la de hoy: la misma sala (jugadores, marcador y partida) y se vuelve a abrir */
-    T().tx(code,function(d){ return (d && d.kind==='grp' && d.day===dayKey())?{open:true, coach:M.sid}:null; }).then(function(ok){
+    T().tx(code,function(d){ return (d && d.kind==='grp' && d.day===dayKey())?{open:true, coach:M.sid, duel:(M.dm==='duel' && !isEnd() && (d.nT||2)===2)}:null; }).then(function(ok){
       if(ok){ msg('mxCreateErr',''); M.role='coach'; meSave(code); attach(code); return; }
       msg('mxCreateErr','Hoy no hay sala en esta app: elige Nueva.'); }).catch(function(e){ msg('mxCreateErr','No se pudo abrir ('+((e&&e.code)||(e&&e.message)||'error')+').'); });
     return;
@@ -2659,13 +2668,14 @@ function onRoom(d){
   if(M.role==='pl' && !(d.pl && d.pl[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
   if(d.state==='lobby'){ endTurn(); return lobby(d); }
   if(d.state==='count'){ if(M.lastRound!==d.round){ M.lastRound=d.round; endTurn(); M.idleKey=''; countdown(); } return play(d); }
-  if(d.state==='play') return play(d);
+  if(d.state==='play'){ if(isDuel(d)) duelCheck(d); return play(d); }
   if(d.state==='end'){ endTurn(); if(raceFin(d)) return; return end(d); }
 }
 function lobby(d){
   timers();
   var coach=M.role==='coach', h='', i, t, ms, ok;
   q('mxLMode').textContent=modeTxt(d);
+  if(isDuel(d)) return lobbyDuel(d);
   if(d.kind==='grp'){
     var base=M.code.slice(1), me=d.pl&&d.pl[M.sid], ne=teamsIn(d);
     q('mxLCode').style.display='none'; q('mxLCodeL').style.display='none';
@@ -2704,6 +2714,7 @@ function start(){
   T().tx(code,function(d){
     if(!d || (d.state!=='lobby' && d.state!=='end')) return null;
     rnd=(d.round||0)+1;
+    if(isDuel(d)) return startDuel(d,rnd);
     if(d.kind==='grp'){
       if(teamsIn(d).length<2) return null;
       var tm={}, t, m, wins=Object.assign({}, d.wins||{}), played=d.played||0;
@@ -2731,12 +2742,14 @@ function stopGame(){ T().tx(M.code,function(r){ if(!r || (r.state!=='play' && r.
 function endTurn(){ if(M.clean){ try{ M.clean(); }catch(e){} M.clean=null; } M.turnKey=''; M.busy=false; var p=q('mxPlay'); if(p) p.classList.remove('on'); }
 function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null si no */
   if(d.state!=='play') return null;
+  if(isDuel(d)){ var P0=(d.ps||{})[M.sid], mi=dMine(d,M.sid); if(!P0 || !mi || P0.fin || dWinner(d,mi.p)) return null; return {step:P0.step||0, team:tOf(d,M.sid), tr:P0.try||0}; }
   if(d.kind==='grp'){ var me=d.pl&&d.pl[M.sid]; if(!me) return null; var R=d.tm[me.t]||{}; return (!R.out && R.active===M.sid && R.step<total(d))?{step:R.step, team:me.t, tr:R.try||0}:null; }
   return (d.active===M.sid && d.step<total(d))?{step:d.step, team:0}:null;
 }
 /* 28-nov: ctx.hits (aciertos ya hechos: hits[n] = turno n-1, {s, rt, pts, x}) y ctx.names (sid -> INI o 'E1') para que el adaptador pueda
    pintar lo que van haciendo los demas (p. ej. 900: la rejilla de 9 con el resultado de cada ejercicio) */
-function ctxOf(d,step,team){ var nm={}, k; if(d.kind==='grp'){ for(k in (d.pl||{})) nm[k]=d.pl[k].ini||'?'; } else { for(k in (d.st||{})) nm[k]='E'+d.st[k].n; }
+function ctxOf(d,step,team){ var o=ctxOf0(d,step,team); if(isDuel(d)){ var P0=(d.ps||{})[M.sid]||{}; o.hits=P0.hits||{}; o.act=M.sid; o.tries=P0.try||0; o.miss=0; o.pg=null; } return o; }
+function ctxOf0(d,step,team){ var nm={}, k; if(d.kind==='grp'){ for(k in (d.pl||{})) nm[k]=d.pl[k].ini||'?'; } else { for(k in (d.st||{})) nm[k]='E'+d.st[k].n; }
   return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round,
     hits:(d.kind==='grp'?((d.tm&&d.tm[team]&&d.tm[team].hits)||{}):(d.hits||{})), names:nm,
     act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), tries:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).try||0):0), miss:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).miss||0):(d.miss||0)), pg:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).pg||null):null)}; }
@@ -2773,6 +2786,7 @@ function play(d){
   if(playing && !M.tickIv) M.tickIv=setInterval(function(){ if(!M.tLocal) return; var s=((performance.now()-M.tLocal)/1000).toFixed(1); q('mxTime').textContent=s+' s'; var rk=q('mrClk'); if(rk) rk.innerHTML=s.replace('.',',')+'<span>s</span>'; }, 100);
   if(!playing){ q('mxTime').textContent='0.0 s'; if(q('mrClk')) q('mrClk').innerHTML='0,0<span>s</span>'; }
   var part, team=0;
+  if(isDuel(d)) return playDuel(d);
   if(d.kind==='grp'){
     var me=d.pl&&d.pl[M.sid], ts=teamsIn(d), mini='';
     for(i=0;i<ts.length;i++) mini+=chip(ts[i], esc(tname(d,ts[i]).charAt(0))+' '+(d.tm[ts[i]].out?'&#10005;':shown(d.tm[ts[i]].step)))+' ';
@@ -2788,21 +2802,7 @@ function play(d){
   P.classList.toggle('dir', !part); P.classList.toggle('race', d.kind==='grp' && !part);
   if(!part){ endTurn(); return; }
   var mt=myTurn(d), stage=q('mxStage');
-  if(mt){
-    var key=d.round+':'+(team||0)+':'+mt.step+':'+(mt.tr||0);   /* nuevo intento tras un fallo = turno nuevo */
-    if(M.turnKey!==key){
-      endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
-      var cx=ctxOf(d,mt.step,team), doneCalled=false;
-      var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, res||{}); };
-      if(A().surprise){   /* se ve como los demas moviles y, tras la espera, el estimulo de golpe */
-        var ci=Object.assign({}, cx, {playing:true}); try{ A().idle(stage, ci); }catch(e){}
-        var inner=null, wt=!pair(d,team)?0:((cx.set.__w && cx.set.__w[mt.step]!=null)?cx.set.__w[mt.step]:500);
-        var tmo=setTimeout(function(){ if(M.turnKey===key) inner=A().active(stage, cx, cb); }, wt);
-        M.clean=function(){ clearTimeout(tmo); if(inner) inner(); };
-      } else M.clean=A().active(stage, cx, cb);
-    }
-    return;
-  }
+  if(mt){ runTurn(d, mt, team, !pair(d,team)?0:((d.set && d.set.__w && d.set.__w[mt.step]!=null)?d.set.__w[mt.step]:500)); return; }
   if(M.turnKey) endTurn();
   var R=d.kind==='grp'?(d.tm[team]||{}):null, step=R?R.step:d.step;
   var ik=d.round+':'+d.state+':'+step+':'+(R&&R.out?'x':'')+':'+(d.kind==='grp'?R.active:d.active)+':'+(R?(R.try||0):0);
@@ -2810,7 +2810,20 @@ function play(d){
   if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
   else if(A().idleUpd){ try{ A().idleUpd(stage,c2); }catch(e){ console.warn(e); } }   /* cambios sin nuevo turno (p. ej. progreso del que responde) */
 }
+function runTurn(d, mt, team, wt){   /* turno de este movil (comun a Grupos, Individual y Duelos) */
+  var P=q('mxPlay'), stage=q('mxStage'), key=d.round+':'+(team||0)+':'+mt.step+':'+(mt.tr||0);   /* nuevo intento tras un fallo = turno nuevo */
+  if(M.turnKey===key) return;
+  endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
+  var cx=ctxOf(d,mt.step,team), doneCalled=false;
+  var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, res||{}); };
+  if(A().surprise){   /* se ve como los demas moviles y, tras la espera, el estimulo de golpe */
+    var ci=Object.assign({}, cx, {playing:true}); try{ A().idle(stage, ci); }catch(e){}
+    var inner=null, tmo=setTimeout(function(){ if(M.turnKey===key) inner=A().active(stage, cx, cb); }, wt);
+    M.clean=function(){ clearTimeout(tmo); if(inner) inner(); };
+  } else M.clean=A().active(stage, cx, cb);
+}
 function result(d0, mt, team, res){
+  if(isDuel(d0)) return resultDuel(d0, mt, res);
   var sid=M.sid, code=M.code, step0=mt.step;
   if(M.busy) return; M.busy=true;
   if(res.ok){
@@ -2871,6 +2884,199 @@ function result(d0, mt, team, res){
       return {state:'end', end:{r:'wrong', s:sid, msg:res.msg||'Fallo', at:'__TS__'}};
     }).catch(function(){ M.busy=false; });
   }
+}
+/* ================= DUELOS 1 CONTRA 1 (3-dic-2026, Roberto) =================
+   Multi-Grupos con 2 equipos en formato "Duelos 1 contra 1" (se elige en Configurar sala). En la sala el entrenador empareja: cada
+   jugador de un equipo se enfrenta al que esta en su misma posicion del otro equipo; tocar dos jugadores del MISMO equipo los cambia de
+   sitio, tocar dos veces el mismo lo pasa al otro equipo y "Al azar" baraja. Con equipos desiguales los que sobran del equipo grande se
+   suman a un duelo (2 contra 1) y ese lado cuenta con el MEJOR resultado de los dos.
+   Todos los duelos se juegan A LA VEZ: cada jugador hace el ejercicio entero en su movil (el mismo para todos). Un juego de un duelo:
+   por tiempo gana quien antes termina (al terminar el primero ese duelo queda decidido y los demas de ese duelo paran); por puntos
+   (MPA.metric 'pts') gana el que mas suma cuando han terminado todos. Un fallo se repite (como en Grupos).
+   Cada duelo se juega al mejor de juegos/sets (Competicion). Cuando todos los duelos tienen su partido ganado, gana el EQUIPO con mas
+   duelos; si empatan (4, 6... duelos repartidos a medias) hay DESEMPATE: un juego entre el mejor de cada equipo en el ultimo ejercicio.
+   No se ofrece en las apps "hasta que fallen" (MPA.endless).
+   Datos: d.duel; d.ord {1:[sid],2:[sid]} (orden para emparejar); d.dm = partido {pairs:[{a:[sid],b:[sid]}], sc:{i:marcador}, tb:{a,b,w}
+   o null, over, win}; en cada juego d.dact (duelos que juegan: indices o 'tb'), d.ps {sid:{step, fin, hits, try, fails}} (cada jugador
+   escribe SOLO lo suyo, con update sin transaccion) y al acabar d.dres {duelo: 'a'|'b'}. El movil del ENTRENADOR ve cuando estan todos
+   los duelos decididos y cierra el juego. */
+function isDuel(d){ return !!(d && d.kind==='grp' && d.duel); }
+function dOrder(d,t){ var m=members(d,t), o=(((d.ord||{})[t])||[]).filter(function(s){ return m.indexOf(s)>=0; }); m.forEach(function(s){ if(o.indexOf(s)<0) o.push(s); }); return o; }
+function mkPairs(d){ var A1=dOrder(d,1), B1=dOrder(d,2), n=Math.min(A1.length,B1.length), P=[], i; if(!n) return P;   /* un equipo sin jugadores: aun no hay duelos */
+  for(i=0;i<n;i++) P.push({a:[A1[i]], b:[B1[i]]}); for(i=n;i<A1.length;i++) P[(i-n)%n].a.push(A1[i]); for(i=n;i<B1.length;i++) P[(i-n)%n].b.push(B1[i]); return P; }
+function dLive(d){ var D=d&&d.dm; return (D && D.pairs && D.pairs.length && !D.over)?D:null; }   /* partido de duelos en marcha: parejas fijas */
+function dPairsNow(d){ var D=dLive(d); return D?D.pairs:mkPairs(d); }
+function dActList(d){ var D=d.dm||{}, out=[]; (d.dact||[]).forEach(function(k){ if(k==='tb'){ if(D.tb) out.push({k:'tb', a:[D.tb.a], b:[D.tb.b]}); } else if(D.pairs && D.pairs[k]) out.push({k:k, a:D.pairs[k].a, b:D.pairs[k].b}); }); return out; }
+function dMine(d,sid){ var L=dActList(d), i; for(i=0;i<L.length;i++){ if(L[i].a.indexOf(sid)>=0) return {p:L[i], side:'a'}; if(L[i].b.indexOf(sid)>=0) return {p:L[i], side:'b'}; } return null; }
+function dPts(P){ var H=(P&&P.hits)||{}, k, s=0; for(k in H) s+=(H[k].pts||0); return s; }
+function dSideBest(d,ids){   /* mejor de un lado: por tiempo el que antes termina (o el que mas lleva); por puntos el que mas suma */
+  var b=null;
+  ids.forEach(function(s){ var P=(d.ps||{})[s]; if(!P) return; var v={s:s, fin:P.fin||0, step:P.step||0, pts:dPts(P)};
+    if(!b) b=v;
+    else if(isPts()){ if(v.pts>b.pts || (v.pts===b.pts && (v.fin||Infinity)<(b.fin||Infinity))) b=v; }
+    else if((v.fin && (!b.fin || v.fin<b.fin)) || (!v.fin && !b.fin && v.step>b.step)) b=v; });
+  return b;
+}
+function dWinner(d,p){   /* 'a' o 'b' si el duelo de este juego ya esta decidido; '' si no */
+  var A1=dSideBest(d,p.a), B1=dSideBest(d,p.b); if(!A1||!B1) return A1?'a':(B1?'b':'');
+  if(isPts()){ var all=p.a.concat(p.b).every(function(s){ return ((d.ps||{})[s]||{}).fin; }); if(!all) return ''; return (A1.pts>B1.pts || (A1.pts===B1.pts && A1.fin<=B1.fin))?'a':'b'; }
+  if(A1.fin && (!B1.fin || A1.fin<=B1.fin)) return 'a'; if(B1.fin) return 'b'; return '';
+}
+function tOf(d,s){ return ((d.pl||{})[s]||{}).t||0; }
+function dIni(d,s){ return esc(((d.pl||{})[s]||{}).ini||'?'); }
+function dNames(d,ids){ return ids.map(function(s){ return dIni(d,s); }).join(' + '); }
+function dTeamBest(r,LL,sd){ var ids=[]; LL.forEach(function(p){ ids=ids.concat(p[sd]); }); return (dSideBest(r,ids)||{}).s||ids[0]; }
+function dCss(){ if(q('mpx-duel-css')) return; var s=document.createElement('style'); s.id='mpx-duel-css'; s.textContent=[
+  '#mpx .mx-m.sel{background:#F5C400;}',
+  '#mpx .mx-duels{width:100%;}#mpx .mx-du{display:flex;align-items:center;gap:7px;font:900 15px Arial,sans-serif;padding:4px 2px;border-top:1px solid #e4e4e4;}',
+  '#mpx .mx-du:first-of-type{border-top:0;}#mpx .mx-du.me{background:#fff5cc;}#mpx .mx-du i{font:900 10px Arial,sans-serif;font-style:normal;color:#999;text-transform:uppercase;}',
+  '#mpx .mx-du .mx-dn{min-width:1.3em;color:#999;font-size:12px;}#mpx .mx-du em{margin-left:auto;font:900 10px Arial,sans-serif;font-style:normal;color:#c08f00;text-transform:uppercase;letter-spacing:.06em;}',
+  '#mpx .mx-db{width:100%;max-width:460px;display:flex;flex-direction:column;gap:7px;overflow:auto;padding:4px 2px;box-sizing:border-box;}',
+  '#mpx .mx-dbh{font:900 12px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#555;text-align:center;}',
+  '#mpx .mx-dbp{border:2px solid #111;border-radius:8px;padding:5px 8px;background:#fff;color:#111;}',
+  '#mpx .mx-dbk{font:900 10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#777;margin-bottom:2px;}',
+  '#mpx .mx-dbk b{color:#c08f00;}',
+  '#mpx .mx-dbs{display:flex;align-items:center;gap:8px;font:900 14px Arial,sans-serif;line-height:20px;}',
+  '#mpx .mx-dbs>span{flex:none;width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#mpx .mx-dbs>span small{font:700 11px Arial,sans-serif;color:#555;}',
+  '#mpx .mx-dbs>b{min-width:2.6em;text-align:right;}#mpx .mx-dbs.w>span::after{content:" \\2714";color:#c08f00;}',
+  '#mpx .mx-dbb{flex:1;height:9px;background:#e6e6e6;border-radius:5px;overflow:hidden;}#mpx .mx-dbb i{display:block;height:100%;transition:width .3s;}',
+  '#mpx .mx-dbe .mx-dbs>span{width:auto;flex:1;white-space:normal;}'
+ ].join(''); document.head.appendChild(s); }
+function lobbyDuel(d){
+  dCss();
+  var coach=M.role==='coach', me=d.pl&&d.pl[M.sid], D=dLive(d), P=dPairsNow(d), h='', t, i, ms, base=M.code.slice(1), ed=coach && !D;
+  q('mxLCode').style.display='none'; q('mxLCodeL').style.display='none';
+  for(t=1;t<=2;t++){
+    if(!coach && (!me || me.t!==t)) continue;
+    ms=dOrder(d,t);
+    h+='<div class="mx-team"><div class="mx-th" style="background:'+TEAMS[t].c+';color:'+TEAMS[t].t+'"><span>'+(coach?'':'Equipo ')+esc(tname(d,t))+'</span><b>'+base+t+'</b></div><div class="mx-ms">';
+    for(i=0;i<ms.length;i++) h+=(ed?'<button type="button" class="mx-m'+(M.dsel===ms[i]?' sel':'')+'" data-a="dsel" data-sid="'+ms[i]+'">':'<span class="mx-m">')+(i+1)+'. '+dIni(d,ms[i])+(ms[i]===M.sid?' *':'')+(ed?'</button>':'</span>');
+    if(!ms.length) h+='<i class="mx-none">Sin jugadores</i>';
+    h+='</div></div>';
+  }
+  h+='<div class="mx-card mx-duels"><div class="mx-lbl">Duelos'+(D?' &middot; fijos hasta acabar el partido':'')+'</div>';
+  if(!P.length) h+='<i class="mx-none">Hacen falta jugadores en los dos equipos</i>';
+  P.forEach(function(p,k){ var sc=D && D.sc && D.sc[k], mine=p.a.indexOf(M.sid)>=0 || p.b.indexOf(M.sid)>=0;
+    h+='<div class="mx-du'+(mine?' me':'')+'"><span class="mx-dn">'+(k+1)+'</span><span style="color:'+TEAMS[1].k+'">'+dNames(d,p.a)+'</span><i>vs</i><span style="color:'+TEAMS[2].k+'">'+dNames(d,p.b)+'</span>'+((sc && sc.champ)?'<em>'+esc(tname(d,sc.champ==='a'?1:2))+'</em>':'')+'</div>'; });
+  h+='</div>';
+  if(ed && P.length>1) h+='<div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dshuf">Al azar</button></div></div>';
+  q('mxLList').innerHTML=h;
+  var my=P.filter(function(p){ return p.a.indexOf(M.sid)>=0 || p.b.indexOf(M.sid)>=0; })[0];
+  q('mxLHead').textContent=coach?('Entrenador · Duelos · '+(d.open?'sala abierta':'sala cerrada')):('Eres '+((me&&me.ini)||'?')+(my?' · te enfrentas a '+((my.a.indexOf(M.sid)>=0?my.b:my.a).map(function(s){ return (d.pl[s]||{}).ini||'?'; }).join(' + ')):''));
+  var ok=P.length>0;
+  q('mxLInfo').textContent=coach?(!ok?'Hacen falta jugadores en los dos equipos':(D?'Duelos fijos hasta acabar el partido (De cero para cambiarlos)':'Toca dos jugadores del mismo equipo para cambiarlos de duelo; el mismo dos veces, para cambiarlo de equipo')):'Esperando a que el entrenador empiece';
+  q('mxStartW').style.display=coach?'':'none'; q('mxZeroW').style.display=coach?'':'none'; M.canStart=ok; q('mxLInfo').style.color='';
+  view('lobby');
+}
+function dsel(sid){
+  var d=M.d; if(M.role!=='coach' || !d || dLive(d)) return;
+  var a=M.dsel;
+  if(!a){ M.dsel=sid; return lobbyDuel(d); }
+  M.dsel='';
+  if(a===sid) return move(sid);   /* el mismo dos veces: al otro equipo */
+  var ta=tOf(d,a), tb=tOf(d,sid);
+  if(ta!==tb){ M.dsel=sid; return lobbyDuel(d); }   /* de otro equipo: pasa a ser el elegido */
+  var o=dOrder(d,ta), i=o.indexOf(a), j=o.indexOf(sid); o[i]=sid; o[j]=a;
+  lobbyDuel(d);
+  T().tx(M.code,function(r){ if(!r || r.state==='play' || r.state==='count') return null; var u={}; u['ord.'+ta]=o; return u; }).catch(function(){});
+}
+function dshuf(){
+  var d=M.d; if(M.role!=='coach' || !d || dLive(d)) return;
+  var u={}; M.dsel='';
+  [1,2].forEach(function(t){ var o=dOrder(d,t), i, j, x; for(i=o.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); x=o[i]; o[i]=o[j]; o[j]=x; } u['ord.'+t]=o; });
+  T().tx(M.code,function(r){ if(!r || r.state==='play' || r.state==='count') return null; return u; }).catch(function(){});
+}
+function startDuel(d,rnd){
+  if(teamsIn(d).length<2) return null;
+  var D=dLive(d);
+  if(!D){ var P=mkPairs(d); if(!P.length) return null; D={pairs:P, sc:{}, tb:null, over:false, win:0}; }   /* partido nuevo: parejas fijas desde ahora */
+  var act=[];
+  if(D.tb && !D.tb.w) act=['tb']; else D.pairs.forEach(function(p,k){ if(!(D.sc && D.sc[k] && D.sc[k].champ)) act.push(k); });
+  if(!act.length) return null;
+  var ps={}; dActList({dm:D, dact:act}).forEach(function(p){ p.a.concat(p.b).forEach(function(s){ ps[s]={step:0, fin:0, hits:{}, try:0, fails:0}; }); });
+  var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
+  return {state:'count', set:sg, round:rnd, tPlay:0, win:0, end:{}, dm:D, dact:act, ps:ps, dres:{}};
+}
+function resultDuel(d0, mt, res){
+  var sid=M.sid, step0=mt.step, me=(d0.ps||{})[sid]; if(M.busy || !me || (me.step||0)!==step0 || me.fin) return; M.busy=true;
+  var u={}, p='ps.'+sid+'.';
+  if(res.ok){ u[p+'step']=step0+1; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)}; if(step0+1>=total(d0)) u[p+'fin']='__TS__'; }
+  else { sndFail(); u[p+'try']=(me.try||0)+1; u[p+'fails']=(me.fails||0)+1; u[p+'fail']={msg:res.msg||'Fallo', at:'__TS__'}; }
+  T().up(M.code,u).catch(function(){ M.busy=false; });
+}
+function dBoard(d){
+  dCss();
+  var L=dActList(d), tot=total(d), tb=L.length===1 && L[0].k==='tb', h='<div class="mx-db"><div class="mx-dbh">'+(tb?'Desempate':'Duelos')+' &middot; '+esc(A().modeTxt?A().modeTxt(d.cfg||{}):'')+'</div>';
+  L.forEach(function(p){ var w=dWinner(d,p);
+    function side(ids,sd){ var b=dSideBest(d,ids)||{}, t=sd==='a'?1:2, st=b.step||0, pc=Math.round(100*Math.min(st,tot)/(tot||1));
+      return '<div class="mx-dbs'+(w===sd?' w':'')+'"><span style="color:'+TEAMS[t].k+'">'+dNames(d,ids)+'</span><div class="mx-dbb"><i style="width:'+pc+'%;background:'+TEAMS[t].c+'"></i></div><b>'+(isPts()?dPts((d.ps||{})[b.s]):shown(st))+'</b></div>'; }
+    h+='<div class="mx-dbp"><div class="mx-dbk">'+(p.k==='tb'?'Desempate':'Duelo '+(p.k+1))+(w?' &middot; <b>gana '+esc(tname(d,w==='a'?1:2))+'</b>':'')+'</div>'+side(p.a,'a')+side(p.b,'b')+'</div>'; });
+  return h+'</div>';
+}
+function playDuel(d){
+  var P=q('mxPlay'), stage=q('mxStage'), me=d.pl&&d.pl[M.sid], mi=dMine(d,M.sid), playing=d.state==='play';
+  P.classList.remove('race'); P.classList.toggle('dir', !mi);
+  if(me) P.style.setProperty('--mxc',TEAMS[me.t].f); else P.style.removeProperty('--mxc');
+  if(!mi){ endTurn(); q('mxWho').innerHTML=me?chip(me.t, esc(tname(d,me.t))+' · '+esc(me.ini||'?')):'Duelos'; q('mxProg').textContent=''; q('mxDir').innerHTML=dBoard(d); return; }
+  var opp=mi.side==='a'?mi.p.b:mi.p.a, mine=(d.ps||{})[M.sid]||{}, ob=dSideBest(d,opp)||{}, w=dWinner(d,mi.p);
+  q('mxWho').innerHTML=chip(me.t, esc(me.ini||'?')+' vs '+esc(opp.map(function(s){ return (d.pl[s]||{}).ini||'?'; }).join('+')));
+  q('mxProg').innerHTML='T&uacute; <b>'+(isPts()?dPts(mine):shown(mine.step||0))+'</b> &middot; '+(isPts()?dPts((d.ps||{})[ob.s]):shown(ob.step||0))+(w?(w===mi.side?' &middot; &iexcl;Ganas!':' &middot; Pierdes'):'');
+  var mt=myTurn(d);
+  if(mt){ runTurn(d, mt, me.t, A().surprise?((d.set && d.set.__w && d.set.__w[mt.step]!=null)?d.set.__w[mt.step]:500):0); return; }   /* solo en su movil: con sorpresa, espera al azar antes de cada estimulo */
+  if(M.turnKey) endTurn();
+  var ik=d.round+':'+d.state+':'+(mine.step||0)+':'+(mine.fin?'f':'')+':'+w+':'+(mine.try||0);
+  var c2=ctxOf(d,mine.step||0,me.t); c2.fin=!!mine.fin || !!w; c2.out=!!w && w!==mi.side; c2.playing=playing;
+  if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
+}
+function duelCheck(d){   /* movil del entrenador: cuando todos los duelos del juego estan decididos, cierra el juego y apunta el marcador */
+  if(M.role!=='coach' || M.dEnd===d.round) return;
+  var L=dActList(d); if(!L.length) return;
+  if(!L.every(function(p){ return !!dWinner(d,p); })) return;
+  M.dEnd=d.round;
+  T().tx(M.code,function(r){
+    if(!r || r.state!=='play' || r.round!==d.round || !isDuel(r)) return null;
+    var LL=dActList(r), D=JSON.parse(JSON.stringify(r.dm||{})), res={};
+    if(!LL.every(function(p){ return !!(res[p.k]=dWinner(r,p)); })) return null;
+    D.sc=D.sc||{};
+    if(LL.length===1 && LL[0].k==='tb'){ D.tb.w=res.tb; D.over=true; D.win=res.tb==='a'?1:2; }
+    else {
+      LL.forEach(function(p){ D.sc[p.k]=scApply(D.sc[p.k], res[p.k], r.comp); });
+      if(D.pairs.every(function(p,k){ return D.sc[k] && D.sc[k].champ; })){
+        var na=0, nb=0; D.pairs.forEach(function(p,k){ if(D.sc[k].champ==='a') na++; else nb++; });
+        if(na!==nb){ D.over=true; D.win=na>nb?1:2; }
+        else D.tb={a:dTeamBest(r,LL,'a'), b:dTeamBest(r,LL,'b'), w:''};   /* empate: desempate entre el mejor de cada equipo en este juego */
+      }
+    }
+    return {state:'end', dm:D, dres:res, end:{r:'duel', at:'__TS__'}, win:D.over?D.win:0};
+  }).catch(function(){ M.dEnd=-1; });
+}
+function endDuel(d){
+  dCss(); timers(); M.tLocal=0;
+  var e=d.end||{}, coach=M.role==='coach', D=d.dm||{}, L=dActList(d), res=d.dres||{}, tot=total(d), mine=dMine(d,M.sid), tit, sub;
+  q('mxV_end').classList.add('grp');
+  if(e.r==='stop') tit='Partida parada';
+  else if(D.over && D.win){ var me=d.pl&&d.pl[M.sid]; tit=(me && me.t===D.win)?'¡Habéis ganado!':('Gana '+tname(d,D.win)); }
+  else if(mine && res[mine.p.k]) tit=res[mine.p.k]===mine.side?'¡Ganas el juego!':'Pierdes el juego';
+  else tit='Resultados';
+  function val(s){ var P=(d.ps||{})[s]||{}; if(isPts()) return dPts(P)+' pts'; if(P.fin && d.tPlay) return secs(P.fin-d.tPlay); return shown(P.step||0)+'/'+shown(tot)+(P.fails?' · '+P.fails+(P.fails===1?' fallo':' fallos'):''); }
+  sub='<div class="mq-md">'+esc(modeTxt(d))+' &middot; Duelos</div><div class="mx-db mx-dbe">';
+  L.forEach(function(p){ var w=e.r==='stop'?'':res[p.k], sc=p.k==='tb'?null:(D.sc||{})[p.k], st='';
+    if(sc) st=sc.champ?('<b>Duelo para '+esc(tname(d,sc.champ==='a'?1:2))+'</b>'):('Sets '+((sc.s||{}).a||0)+'-'+((sc.s||{}).b||0)+' &middot; juegos '+((sc.g||{}).a||0)+'-'+((sc.g||{}).b||0));
+    function side(ids,sd){ var t=sd==='a'?1:2; return '<div class="mx-dbs'+(w===sd?' w':'')+'"><span style="color:'+TEAMS[t].k+'">'+ids.map(function(s){ return dIni(d,s)+(s===M.sid?'*':'')+' <small>'+esc(val(s))+'</small>'; }).join(' &middot; ')+'</span></div>'; }
+    sub+='<div class="mx-dbp"><div class="mx-dbk">'+(p.k==='tb'?'Desempate':'Duelo '+(p.k+1))+(st?' &middot; '+st:'')+'</div>'+side(p.a,'a')+side(p.b,'b')+'</div>'; });
+  sub+='</div>';
+  q('mxEndT').textContent=tit; q('mxEndS').innerHTML=sub; q('mxEndTab').innerHTML=''; q('mxEndNet').textContent='';
+  /* marcador del partido: duelos ganados por equipo */
+  var na=0, nb=0, pend=0, P2=D.pairs||[], hd;
+  P2.forEach(function(p,k){ var c=(D.sc||{})[k]; if(c && c.champ==='a') na++; else if(c && c.champ==='b') nb++; else pend++; });
+  if(D.over && D.win) hd='&iexcl;Gana <span style="color:'+TEAMS[D.win].k+'">'+esc(tname(d,D.win))+'</span>'+(D.tb?' en el desempate':'')+'!';
+  else if(D.tb && !D.tb.w) hd='Empate a '+na+' &middot; desempate: <span style="color:'+TEAMS[1].k+'">'+dIni(d,D.tb.a)+'</span> vs <span style="color:'+TEAMS[2].k+'">'+dIni(d,D.tb.b)+'</span>';
+  else hd='Duelos ganados';
+  q('mxTally').innerHTML='<div class="mq-tt">'+hd+'</div><table class="mq-cp"><tr><th></th><th>Duelos</th></tr><tr><td style="color:'+TEAMS[1].k+'">'+esc(tname(d,1))+'</td><td>'+na+'</td></tr><tr><td style="color:'+TEAMS[2].k+'">'+esc(tname(d,2))+'</td><td>'+nb+'</td></tr></table>'
+    +'<div class="mq-cpn">'+(pend?pend+(pend===1?' duelo sin decidir':' duelos sin decidir')+' &middot; ':'')+'Cada duelo: juegos x set '+((d.comp||{}).g||1)+' &middot; sets '+((d.comp||{}).s||1)+(D.over?' &middot; Start = partido nuevo':'')+'</div>'
+    +((coach && !dLive(d))?'<div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dlobby">Cambiar duelos</button></div></div>':'');
+  q('mxAgainW').style.display=coach?'':'none'; q('mxZeroE').style.display=coach?'':'none';
+  view('end');
 }
 /* ---------- CARRERA del entrenador que solo dirige (Grupos). 28-nov, maqueta _maquetas/carrera-multi-v2.html aprobada por Roberto:
    recta SUBIENDO (salida abajo, meta = linea blanca arriba), una ficha de metal por equipo que se DESLIZA suave (sin saltos), puesto en
@@ -2967,6 +3173,7 @@ function raceFin(d){
 function fmt(ms){ return ms<10000 ? Math.round(ms)+' ms' : secs(ms); }   /* medias de reaccion en ms */
 function secs(ms){ return (ms/1000).toFixed(2).replace('.',',')+' s'; }
 function end(d){
+  if(isDuel(d)) return endDuel(d);
   timers(); M.tLocal=0;
   var e=d.end||{}, coach=M.role==='coach', tit='', sub='', rows='', cam=[], H, n, prevAt;
   var tot=(e.at && d.tPlay)?(e.at-d.tPlay):0;
