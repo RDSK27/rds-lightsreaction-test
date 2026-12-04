@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v77</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v78</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2547,7 +2547,7 @@ function seg(k,items,cur){ return '<div class="mx-seg">'+items.map(function(it){
 function drawCreate(){
   var g=M.kind==='grp', h='', t, o=A().opts(M.kind)||[];
   var keepIni=q('mxAthIni')?q('mxAthIni').value:homeIni(), keepSp=q('mxAthSp')?q('mxAthSp').value:((homeSport()||{}).value||'');
-  if(!A().grpOnly) h+='<div class="mx-card"><div class="mx-lbl">Tipo de sala</div>'+seg('kind',[['grp','Multi-Grupos'],['ind','Multi-Indi']],M.kind)+'</div>';   /* 3-dic: se ve y se cambia aqui; la sala siempre es nueva */
+  var hs0=document.querySelector('#mxV_create .mx-hdr span'); if(hs0) hs0.textContent=(g?'Multi-Grupos':'Multi-Indi')+' · Configurar';   /* 4-dic (Roberto): el tipo es el que se eligio al pulsar MULTI; aqui no se vuelve a elegir */
   if(g && !isEnd()) h+='<div class="mx-card"><div class="mx-lbl">Formato</div>'+seg('dm',[['race','Carrera de equipos'],['duel','Duelos 1 contra 1']],M.dm)+(M.dm==='duel'?'<div class="mx-hint">Dos equipos. Cada jugador se enfrenta a uno del otro equipo, todos a la vez y cada uno en su m&oacute;vil. Gana el equipo con m&aacute;s duelos.</div>':'')+'</div>';   /* 3-dic: duelos */
   h+='<div class="mx-card">';
   var du=g && M.dm==='duel' && !isEnd(); if(du) M.nT=2;
