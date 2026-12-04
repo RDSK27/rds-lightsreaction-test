@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v79</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v80</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2437,6 +2437,7 @@ function build(){
   var ad=q('mxAdm'); ad.addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,4); otp(); msg('mxAdmErr',''); if(this.value.length===4 && M.view==='admin') admin(); });   /* 4-dic: el gestor de contrasenas lo rellenaba solo al abrir Multi y saltaba a Configurar sala */ ad.addEventListener('focus',otp); ad.addEventListener('blur',otp);
   q('mxIni').addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3); });
   window.addEventListener('resize', function(){ if(M.view==='play' && A().resize) try{ A().resize(q('mxStage')); }catch(e){} });
+  q('mxPlay').addEventListener('pointerdown', function(){ M.lastTap=performance.now(); if(M.armed) M.armed(); }, true);   /* 4-dic: ultimo toque en este movil (anti-trampa) */
 }
 function otp(){ var ls=document.querySelectorAll('#mpx .mx-otp'), j, i; for(j=0;j<ls.length;j++){ var inp=ls[j].querySelector('input'), v=(inp.value||'').slice(0,4), sp=ls[j].querySelectorAll('span'), hid=(inp.type==='password'); for(i=0;i<sp.length;i++){ sp[i].textContent=v.charAt(i)?(hid?'\u25CF':v.charAt(i)):''; sp[i].classList.toggle('cur', i===Math.min(v.length,3) && document.activeElement===inp); } } }
 function view(v){ M.view=v; var vs=document.querySelectorAll('#mpx .mx-v'), i; for(i=0;i<vs.length;i++) vs[i].style.display=(vs[i].id==='mxV_'+v)?'flex':'none'; }
@@ -2845,16 +2846,33 @@ function retryRes(mt,team,res){   /* si no se pudo guardar el resultado del turn
   var key=M.turnKey; if(!key) return; M.rtry=(M.rtryKey===key)?(M.rtry||0)+1:1; M.rtryKey=key; if(M.rtry>6) return;
   setTimeout(function(){ if(M.turnKey===key && M.d && M.d.state==='play') result(M.d, mt, team, res.ok?res:Object.assign({},res,{__r:1})); }, 400*M.rtry);
 }
+/* 4-dic (Roberto: en Reaction Multi 'dan todo el rato y cuando sale el rojo hacen un tiempazo'). En las apps SORPRESA (el estimulo sale
+   de golpe en un movil al azar) se aplican las reglas de Reaction. Si el movil se ha tocado hace menos de QUIET_MS, el estimulo espera a
+   que lleve HOLD_MS sin tocarse (tocar ahi no cuenta: puede ser la respuesta anterior) y despues una espera al azar WAIT_MIN-WAIT_MAX en
+   la que tocar = FALLO 'antes de tiempo'; con el movil quieto sale como siempre (si hay espera de sorpresa, tocar en ella tambien es fallo).
+   Responder en menos de MIN_RT ms = FALLO 'demasiado rapido'. En Grupos el que falla repite; en Individual termina. MPA.minRt lo cambia. */
+var MIN_RT=135, QUIET_MS=1000, HOLD_MS=400, WAIT_MIN=300, WAIT_MAX=900;
+function antiCheat(res){
+  if(!A().surprise || !res || !res.ok || res.rt==null) return res;
+  var mn=(A().minRt!=null)?A().minRt:MIN_RT, m='';
+  if(res.rt<mn) m='Demasiado rápido ('+Math.round(res.rt)+' ms): no vale anticiparse';
+  if(!m) return res;
+  warn(m); return {ok:false, msg:m};
+}
+function warn(t){ var w=q('mxWarn'); if(!w){ w=document.createElement('div'); w.id='mxWarn'; w.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:20;background:#b03020;color:#fff;font:900 16px Arial,sans-serif;padding:12px 16px;border-radius:8px;text-align:center;max-width:85%;pointer-events:none;display:none;'; q('mxPlay').appendChild(w); } w.textContent=t; w.style.display='block'; clearTimeout(M.warnTo); M.warnTo=setTimeout(function(){ w.style.display='none'; }, 1800); }
 function runTurn(d, mt, team, wt){   /* turno de este movil (comun a Grupos, Individual y Duelos) */
   var P=q('mxPlay'), stage=q('mxStage'), key=d.round+':'+(team||0)+':'+mt.step+':'+(mt.tr||0);   /* nuevo intento tras un fallo = turno nuevo */
   if(M.turnKey===key) return;
   endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
   var cx=ctxOf(d,mt.step,team), doneCalled=false;
-  var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, res||{}); };
+  var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, antiCheat(res||{})); };
   if(A().surprise){   /* se ve como los demas moviles y, tras la espera, el estimulo de golpe */
     var ci=Object.assign({}, cx, {playing:true}); try{ A().idle(stage, ci); }catch(e){}
-    var inner=null, tmo=setTimeout(function(){ if(M.turnKey===key) inner=A().active(stage, cx, cb); }, wt);
-    M.clean=function(){ clearTimeout(tmo); if(inner) inner(); };
+    var inner=null, tmo=0, pol=0, show=function(){ M.armed=null; if(M.turnKey!==key) return; M.stimAt=performance.now(); inner=A().active(stage, cx, cb); };
+    var arm=function(ms){ M.armed=function(){ M.armed=null; clearTimeout(tmo); warn('Has pulsado antes de tiempo'); cb({ok:false, msg:'Has pulsado antes de tiempo'}); }; if(ms>0) tmo=setTimeout(show, ms); else show(); };
+    if(performance.now()-(M.lastTap||0)>=QUIET_MS) arm(wt);   /* movil quieto: como siempre */
+    else pol=setInterval(function(){ if(M.turnKey!==key){ clearInterval(pol); return; } if(performance.now()-(M.lastTap||0)>=HOLD_MS){ clearInterval(pol); pol=0; arm(Math.max(wt, Math.round(WAIT_MIN+Math.random()*(WAIT_MAX-WAIT_MIN)))); } }, 50);   /* tocado hace poco: espera a que lo suelten y luego espera al azar */
+    M.clean=function(){ clearTimeout(tmo); clearInterval(pol); M.armed=null; if(inner) inner(); };
   } else M.clean=A().active(stage, cx, cb);
 }
 function result(d0, mt, team, res){
