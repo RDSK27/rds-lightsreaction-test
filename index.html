@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v81</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v82</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2715,7 +2715,7 @@ function onRoom0(d){
     if(M.role==='coach') goCheck(d);
     return play(d);
   }
-  if(d.state==='play'){ if(isDuel(d)) duelCheck(d); return play(d); }
+  if(d.state==='play'){ if(isDuel(d)) duelCheck(d); else raceCheck(d); return play(d); }
   if(d.state==='end'){ endTurn(); if(raceFin(d)) return; return end(d); }
 }
 function lobby(d){
@@ -2799,7 +2799,7 @@ function countdown(){
 }
 function stopGame(){ T().tx(M.code,function(r){ if(!r || (r.state!=='play' && r.state!=='count')) return null; return {state:'end', end:{r:'stop', at:'__TS__'}}; }).catch(function(){}); }
 /* ---------- jugar ---------- */
-function endTurn(){ if(M.clean){ try{ M.clean(); }catch(e){} M.clean=null; } M.turnKey=''; M.busy=false; var p=q('mxPlay'); if(p) p.classList.remove('on'); }
+function endTurn(){ var fbs=document.querySelectorAll('#mxStage .mx-fb'), fi; for(fi=0;fi<fbs.length;fi++) fbs[fi].remove(); if(M.clean){ try{ M.clean(); }catch(e){} M.clean=null; } M.turnKey=''; M.busy=false; var p=q('mxPlay'); if(p) p.classList.remove('on'); }
 function myTurn(d){   /* {kind, step, team} si a este movil le toca ahora; null si no */
   if(d.state!=='play') return null;
   if(isDuel(d)){ var P0=(d.ps||{})[M.sid], mi=dMine(d,M.sid); if(!P0 || !mi || P0.fin || dWinner(d,mi.p)) return null; return {step:P0.step||0, team:tOf(d,M.sid), tr:P0.try||0}; }
@@ -2872,6 +2872,26 @@ function play(d){
   if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
   else if(A().idleUpd){ try{ A().idleUpd(stage,c2); }catch(e){ console.warn(e); } }   /* cambios sin nuevo turno (p. ej. progreso del que responde) */
 }
+/* 10-dic (Roberto: en Schulte con 3 equipos el que iba primero se trababa en el ULTIMO numero). El ultimo paso se guardaba con una
+   transaccion que chocaba con los pasos de los demas equipos y a veces fallaba. Ahora cada equipo apunta su llegada (fin, hora del
+   servidor) con un update simple y el movil del ENTRENADOR cierra la carrera: por tiempo gana el primero que llego; por puntos, cuando
+   han terminado todos, el que mas suma. (Las apps 'hasta que fallen' siguen como estaban.) */
+function raceCheck(d){
+  if(M.role!=='coach' || d.kind!=='grp' || isDuel(d) || isEnd() || M.rEnd===d.round) return;
+  var ts=teamsIn(d), tm=d.tm||{};
+  if(!ts.some(function(t){ return (tm[t]||{}).fin; })) return;
+  if(isPts() && !ts.every(function(t){ return (tm[t]||{}).out || (tm[t]||{}).fin; })) return;
+  M.rEnd=d.round;
+  T().tx(M.code,function(r){
+    if(!r || r.state!=='play' || r.round!==d.round) return null;
+    var T2=r.tm||{}, ts2=teamsIn(r), w=0, bf=Infinity, bp=-1;
+    if(isPts()){ if(!ts2.every(function(t){ return (T2[t]||{}).out || (T2[t]||{}).fin; })) return null;
+      ts2.forEach(function(t){ var X=T2[t]||{}; if(X.out || !X.fin) return; var p=teamPts(r,t); if(p>bp || (p===bp && X.fin<bf)){ bp=p; bf=X.fin; w=t; } }); }
+    else ts2.forEach(function(t){ var f=(T2[t]||{}).fin; if(f && f<bf){ bf=f; w=t; } });
+    if(!w) return null;
+    return {state:'end', win:w, end:{r:isPts()?'pts':'done', at:(bf<Infinity?bf:'__TS__')}};
+  }).then(function(ok){ if(!ok) M.rEnd=-1; }).catch(function(){ M.rEnd=-1; });
+}
 function retryRes(mt,team,res){   /* si no se pudo guardar el resultado del turno (red, choque), se vuelve a intentar (hasta 6 veces) */
   var key=M.turnKey; if(!key) return; M.rtry=(M.rtryKey===key)?(M.rtry||0)+1:1; M.rtryKey=key; if(M.rtry>6) return;
   setTimeout(function(){ if(M.turnKey===key && M.d && M.d.state==='play') result(M.d, mt, team, res.ok?res:Object.assign({},res,{__r:1})); }, 400*M.rtry);
@@ -2887,19 +2907,24 @@ function antiCheat(res){
   var mn=(A().minRt!=null)?A().minRt:MIN_RT, m='';
   if(res.rt<mn) m='Demasiado rápido ('+Math.round(res.rt)+' ms): no vale anticiparse';
   if(!m) return res;
-  warn(m); return {ok:false, msg:m};
+  warn(m); return {ok:false, msg:m, __w:1};
 }
+/* 10-dic (Roberto: en Processing 'das al azul y no cuenta, sigues dando'): al responder, el estimulo se quedaba en pantalla hasta que
+   llegaba el turno siguiente por la red y parecia que no habia contado. Ahora en cuanto cuenta se tapa con un check verde (y no acepta mas
+   toques hasta el turno siguiente); si es fallo sale el motivo en rojo. */
+function feedback(res){ var st=q('mxStage'); if(!st) return; var o=document.createElement('div'); o.className='mx-fb'+(res.ok?'':' ko'); o.innerHTML=res.ok?'&#10004;':''; st.appendChild(o); if(!res.ok && !res.__w) warn(res.msg||'Fallo'); }
 function warn(t){ var w=q('mxWarn'); if(!w){ w=document.createElement('div'); w.id='mxWarn'; w.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:20;background:#b03020;color:#fff;font:900 16px Arial,sans-serif;padding:12px 16px;border-radius:8px;text-align:center;max-width:85%;pointer-events:none;display:none;'; q('mxPlay').appendChild(w); } w.textContent=t; w.style.display='block'; clearTimeout(M.warnTo); M.warnTo=setTimeout(function(){ w.style.display='none'; }, 1800); }
 function runTurn(d, mt, team, wt){   /* turno de este movil (comun a Grupos, Individual y Duelos) */
+  dCss();
   var P=q('mxPlay'), stage=q('mxStage'), key=d.round+':'+(team||0)+':'+mt.step+':'+(mt.tr||0);   /* nuevo intento tras un fallo = turno nuevo */
   if(M.turnKey===key) return;
   endTurn(); M.turnKey=key; M.idleKey=''; if(!A().surprise && !A().quiet){ P.classList.add('on'); sndOn(); }   /* quiet: el adaptador avisa cuando quiera con mpTurnOn() */
   var cx=ctxOf(d,mt.step,team), doneCalled=false;
-  var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; result(d, mt, team, antiCheat(res||{})); };
+  var cb=function(res){ if(doneCalled || M.turnKey!==key) return; doneCalled=true; res=antiCheat(res||{}); feedback(res); result(d, mt, team, res); };
   if(A().surprise){   /* se ve como los demas moviles y, tras la espera, el estimulo de golpe */
     var ci=Object.assign({}, cx, {playing:true}); try{ A().idle(stage, ci); }catch(e){}
     var inner=null, tmo=0, pol=0, show=function(){ M.armed=null; if(M.turnKey!==key) return; M.stimAt=performance.now(); inner=A().active(stage, cx, cb); };
-    var arm=function(ms){ M.armed=function(){ M.armed=null; clearTimeout(tmo); warn('Has pulsado antes de tiempo'); cb({ok:false, msg:'Has pulsado antes de tiempo'}); }; if(ms>0) tmo=setTimeout(show, ms); else show(); };
+    var arm=function(ms){ M.armed=function(){ M.armed=null; clearTimeout(tmo); warn('Has pulsado antes de tiempo'); cb({ok:false, msg:'Has pulsado antes de tiempo', __w:1}); }; if(ms>0) tmo=setTimeout(show, ms); else show(); };
     if(performance.now()-(M.lastTap||0)>=QUIET_MS) arm(wt);   /* movil quieto: como siempre */
     else pol=setInterval(function(){ if(M.turnKey!==key){ clearInterval(pol); return; } if(performance.now()-(M.lastTap||0)>=HOLD_MS){ clearInterval(pol); pol=0; arm(Math.max(wt, Math.round(WAIT_MIN+Math.random()*(WAIT_MAX-WAIT_MIN)))); } }, 50);   /* tocado hace poco: espera a que lo suelten y luego espera al azar */
     M.clean=function(){ clearTimeout(tmo); clearInterval(pol); M.armed=null; if(inner) inner(); };
@@ -2911,11 +2936,12 @@ function result(d0, mt, team, res){
   if(M.busy) return; M.busy=true;
   var R0=(d0.kind==='grp' && !isDuel(d0) && d0.tm)?d0.tm[team]:null, tot0=A().total(d0.cfg||{});
   var fast=!!R0 && d0.state==='play' && !isEnd() && !R0.out && R0.active===sid && R0.step===step0;
-  if(fast && res.ok && step0+1<tot0){   /* paso normal: update simple */
+  if(fast && res.ok){   /* paso normal y tambien el ULTIMO (10-dic): update simple; quien gana lo decide el movil del entrenador (raceCheck) */
     var p0=TP(d0,team), u0={}, m0=members(d0,team), o0;
     u0[p0+'step']=step0+1; u0[p0+'prev']=sid; if(res.miss!=null) u0[p0+'miss']=Math.max(R0.miss||0,res.miss);
     u0[p0+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)};
-    if(A().fair) u0[p0+'active']=nextFair(m0, R0.hits, sid);
+    if(step0+1>=tot0) u0[p0+'fin']='__TS__';   /* ha terminado: hora de llegada del servidor */
+    else if(A().fair) u0[p0+'active']=nextFair(m0, R0.hits, sid);
     else { o0=(A().surprise && m0.length===2)?m0:m0.filter(function(x){ return x!==sid; }); if(!o0.length) o0=m0; u0[p0+'active']=o0[Math.floor(Math.random()*o0.length)]; }
     T().up(code,u0).catch(function(){ M.busy=false; retryRes(mt,team,res); }); return;
   }
@@ -3025,6 +3051,7 @@ function dNames(d,ids){ return ids.map(function(s){ return dIni(d,s); }).join(' 
 function dTeamBest(r,LL,sd){ var ids=[]; LL.forEach(function(p){ ids=ids.concat(p[sd]); }); return (dSideBest(r,ids)||{}).s||ids[0]; }
 function dCss(){ if(q('mpx-duel-css')) return; var s=document.createElement('style'); s.id='mpx-duel-css'; s.textContent=[
   '#mpx .mx-m.sel{background:#F5C400;}',
+  '#mpx .mx-fb{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;font:900 96px Arial,sans-serif;color:#1e8a3c;background:rgba(255,255,255,.6);border-radius:8px;}#mpx .mx-fb.ko{background:rgba(176,48,32,.15);}',
   '#mpx .mx-k{font-style:normal;font-weight:900;margin-left:8px;color:#b03020;cursor:pointer;}',
   '@keyframes mxbl{50%{opacity:.25;}}#mpx .mx-blink{animation:mxbl .9s steps(1,end) infinite;}#mpx tr.mx-blink td{color:#c08f00 !important;}',
   '#mpx .mx-duels{width:100%;}#mpx .mx-du{display:flex;align-items:center;gap:7px;font:900 15px Arial,sans-serif;padding:4px 2px;border-top:1px solid #e4e4e4;}',
