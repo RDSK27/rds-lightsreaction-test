@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v80</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v81</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2516,7 +2516,7 @@ window.mpEnter=function(){
   try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ M.wl=w; }).catch(function(){}); }catch(e){}
 };
 function exit(){ quit(); waitOff(); detach(); q('mpx').style.display='none'; document.body.style.overflow=''; try{ if(M.wl) M.wl.release(); }catch(e){} M.wl=null; if(A().onExit) try{ A().onExit(); }catch(e){} }
-function detach(){ if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; M.rc=null; }
+function detach(){ if(M.wdIv){ clearInterval(M.wdIv); M.wdIv=0; } if(M.goTo){ clearTimeout(M.goTo); M.goTo=0; } if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; M.rc=null; }
 function timers(){ if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; } if(M.tickIv){ clearInterval(M.tickIv); M.tickIv=0; } q('mxCd') && (q('mxCd').style.display='none'); }
 function leave(){ quit(); detach(); view('menu'); }
 /* 3-dic (Roberto: "si se sale de multi, ya esta: todo borrado"). SALIR: el entrenador BORRA la sala (todos fuera); un jugador o estacion
@@ -2647,7 +2647,18 @@ function waitGrp(code, t, ini){   /* sala cerrada: esperar a que el entrenador l
   view('wait');
   M.waitUn=T().watch('g'+code.slice(0,3), function(d){ if(d && d.kind==='grp' && d.open && M.view==='wait'){ waitOff(); joinGrp(code); } });
 }
-function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.unsub=T().watch(code,onRoom); }
+function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.lastSnap=performance.now(); M.unsub=T().watch(code,onRoom); if(!M.wdIv) M.wdIv=setInterval(wd,2000); }
+/* 10-dic (Roberto: con su wifi, cuando los demas habian terminado, algun movil seguia en el ejercicio sin que saliera nada). La escucha
+   de la sala puede quedarse dormida sin dar error en datos moviles o wifis con filtros. VIGILANTE: si en juego pasan WD_PLAY ms sin
+   recibir nada (WD_IDLE en la sala o resultados), o el movil vuelve a tener red o vuelve a la app, se vuelve a conectar a la sala y
+   recoge su estado real (cuesta 1 lectura). */
+var WD_PLAY=5000, WD_IDLE=20000;
+function wd(){ if(!M.on || !M.code) return; var d0=M.d;
+  if(d0 && d0.state==='count' && !d0.go && parts(d0).indexOf(M.sid)>=0 && !(d0.rdy && d0.rdy[M.sid]===d0.round) && performance.now()-(M.ackAt||0)>1500){ M.ackAt=performance.now(); var ua={}; ua['rdy.'+M.sid]=d0.round; T().up(M.code,ua).catch(function(){}); }   /* confirmacion perdida: otra vez */
+  var d=M.d, now=performance.now(), lim=(d && (d.state==='play' || d.state==='count'))?WD_PLAY:WD_IDLE; if(now-(M.lastSnap||now)>=lim && now-(M.lastSync||0)>=WD_PLAY) resync(); }
+function resync(){ if(!M.on || !M.code) return; M.lastSync=performance.now(); M.lastSnap=performance.now(); var c=M.code; if(M.unsub){ try{ M.unsub(); }catch(e){} } M.unsub=T().watch(c,onRoom); }
+window.addEventListener('online', function(){ resync(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && performance.now()-(M.lastSync||0)>3000) resync(); });
 /* ---------- ayudas ---------- */
 function stations(d){ return Object.keys((d&&d.st)||{}).sort(function(a,b){ return d.st[a].n-d.st[b].n; }); }
 function members(d,t){ var p=(d&&d.pl)||{}; return Object.keys(p).filter(function(s){ return p[s].t===t; }).sort(function(a,b){ return (p[a].ini||'').localeCompare(p[b].ini||''); }); }
@@ -2689,7 +2700,7 @@ function isPts(){ return A().metric==='pts'; }   /* resultado por PUNTOS (p. ej.
 function teamPts(d,t){ var H=(d.tm&&d.tm[t]&&d.tm[t].hits)||{}, k, s=0; for(k in H) s+=(H[k].pts||0); return s; }
 function modeTxt(d){ return (d.kind==='grp'?'Grupos':'Individual')+' · '+(A().modeTxt?A().modeTxt(d.cfg||{}):''); }
 /* ---------- la sala cambia ---------- */
-function onRoom(d){ try{ onRoom0(d); }catch(e){ try{ console.warn('multi',e); if(d && d.state==='end') view('end'); }catch(_){} } }
+function onRoom(d){ M.lastSnap=performance.now(); try{ onRoom0(d); }catch(e){ try{ console.warn('multi',e); if(d && d.state==='end') view('end'); }catch(_){} } }
 function onRoom0(d){
   if(!M.on) return;
   M.d=d;
@@ -2697,7 +2708,13 @@ function onRoom0(d){
   if(M.role==='st' && !(d.st && d.st[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
   if(M.role==='pl' && !(d.pl && d.pl[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
   if(d.state==='lobby'){ endTurn(); return lobby(d); }
-  if(d.state==='count'){ if(M.lastRound!==d.round){ M.lastRound=d.round; endTurn(); M.idleKey=''; countdown(); } return play(d); }
+  if(d.state==='count'){
+    if(M.lastRound!==d.round){ M.lastRound=d.round; M.cntAt=performance.now(); M.goRound=-1; endTurn(); M.idleKey=''; waitCd(); }
+    if(parts(d).indexOf(M.sid)>=0 && !(d.rdy && d.rdy[M.sid]===d.round) && (M.ackRound!==d.round || performance.now()-(M.ackAt||0)>1500)){ M.ackRound=d.round; M.ackAt=performance.now(); var ua={}; ua['rdy.'+M.sid]=d.round; T().up(M.code,ua).catch(function(){ M.ackRound=-1; }); }   /* confirmo que me ha llegado */
+    if(d.go && M.goRound!==d.round){ M.goRound=d.round; countdown(); }
+    if(M.role==='coach') goCheck(d);
+    return play(d);
+  }
   if(d.state==='play'){ if(isDuel(d)) duelCheck(d); return play(d); }
   if(d.state==='end'){ endTurn(); if(raceFin(d)) return; return end(d); }
 }
@@ -2752,16 +2769,29 @@ function start(){
       for(t=1;t<=d.nT;t++){ m=members(d,t); tm[t]=m.length?{step:0, active:m[Math.floor(Math.random()*m.length)], prev:'', out:false, fin:0, hits:{}, fail:{}}:{step:0, empty:true, out:true}; }
       var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
       var sc1=scApply(d.sc, (d.state==='end' && (d.end||{}).r!=='stop' && !(d.sc && d.sc.zr===d.round))?d.win:0, d.comp); delete sc1.zr; if(sc1.champ) sc1=scFresh(); sc1.setw=0;   /* tras ganar el partido empieza otro */
-      return {state:'count', set:sg, tr:(function(){ var o={}; o[rnd]=tm; return o; })(), tm:'__DEL__', round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played, sc:sc1};
+      return {state:'count', rdy:{}, go:0, set:sg, tr:(function(){ var o={}; o[rnd]=tm; return o; })(), tm:'__DEL__', round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played, sc:sc1};
     }
     var ss=stations(d); if(ss.length<2) return null;
     var si=A().newSet(d.cfg||{},'ind',ss); if(A().surprise) si.__w=surpW(d.cfg);
-    return {state:'count', set:si, step:0, active:ss[Math.floor(Math.random()*ss.length)], prev:'', hits:{}, end:{}, round:rnd, tPlay:0, miss:0};
+    return {state:'count', rdy:{}, go:0, set:si, step:0, active:ss[Math.floor(Math.random()*ss.length)], prev:'', hits:{}, end:{}, round:rnd, tPlay:0, miss:0};
   }).then(function(ok){
-    if(!ok) return;
-    setTimeout(function(){ T().tx(code,function(d){ if(!d || d.state!=='count' || d.round!==rnd) return null; return {state:'play', tPlay:'__TS__'}; }).catch(function(){}); }, 3000);
+    /* 10-dic: ya no se pasa a 'play' a los 3 s a ciegas: lo hace goCheck() cuando todos los moviles han confirmado */
   }).catch(function(e){ alert('No se pudo empezar: '+((e&&e.code)||(e&&e.message)||'error')); });
 }
+/* 10-dic (Roberto: con wifis distintas unos moviles arrancaban tarde). Al pulsar Start la sala pasa a 'count' y cada movil que juega
+   CONFIRMA (rdy.<sid>=juego) mientras ve "Esperando a todos". Cuando han confirmado todos, o a los GO_MAX ms (un movil apagado no bloquea),
+   el entrenador pone go y TODOS empiezan la cuenta atras 3-2-1 a la vez; 3 s despues, 'play' (como antes). */
+var GO_MAX=8000;
+function parts(d){ if(!d) return []; if(d.kind!=='grp') return stations(d); if(isDuel(d)) return Object.keys(d.ps||{}).filter(function(x){ return !(d.ps[x]||{}).gone && d.pl && d.pl[x]; }); return Object.keys(d.pl||{}); }
+function goCheck(d){
+  var code=M.code, rnd=d.round;
+  if(d.go){ if(M.playRound!==rnd){ M.playRound=rnd; setTimeout(function(){ T().tx(code,function(r){ if(!r || r.state!=='count' || r.round!==rnd || !r.go) return null; return {state:'play', tPlay:'__TS__'}; }).catch(function(){ M.playRound=-1; }); }, 3000); } return; }
+  var ps=parts(d), all=ps.every(function(x){ return d.rdy && d.rdy[x]===rnd; });
+  if(!all && performance.now()-(M.cntAt||0)<GO_MAX){ if(!M.goTo) M.goTo=setTimeout(function(){ M.goTo=0; if(M.d && M.d.state==='count' && M.d.round===rnd) goCheck(M.d); }, 1000); return; }
+  if(M.goSent===rnd) return; M.goSent=rnd;
+  T().tx(code,function(r){ return (r && r.state==='count' && r.round===rnd && !r.go)?{go:'__TS__'}:null; }).catch(function(){ M.goSent=-1; });
+}
+function waitCd(){ if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; } var el=q('mxCd'); el.style.display='flex'; el.innerHTML='<span style="font-size:20px;letter-spacing:.06em">Esperando a todos&hellip;</span>'; }
 function countdown(){
   if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; }
   var n=3, el=q('mxCd'); el.style.display='flex'; el.textContent=n;
@@ -3064,7 +3094,7 @@ function startDuel(d,rnd){
   if(!act.length) return null;
   var ps={}; dActList({dm:D, dact:act}).forEach(function(p){ p.a.concat(p.b).forEach(function(s){ ps[s]={step:0, fin:0, hits:{}, try:0, fails:0}; }); });
   var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
-  return {state:'count', set:sg, round:rnd, tPlay:0, win:0, end:{}, dm:D, dact:act, ps:ps, dres:{}};
+  return {state:'count', rdy:{}, go:0, set:sg, round:rnd, tPlay:0, win:0, end:{}, dm:D, dact:act, ps:ps, dres:{}};
 }
 function resultDuel(d0, mt, res){
   var sid=M.sid, step0=mt.step, me=(d0.ps||{})[sid]; if(M.busy || !me || (me.step||0)!==step0 || me.fin) return; M.busy=true;
