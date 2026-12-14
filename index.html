@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v85</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v86</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2392,6 +2392,30 @@ function css(){
   '#mxV_lobby .mx-rbrow,#mxV_end .mx-rbrow{gap:16px;}#mxV_lobby .mx-rb .blk,#mxV_end .mx-rb .blk{font-size:11px;}',
   '#mpx .mq-cp{width:auto;min-width:60%;border-collapse:collapse;font:900 12px Arial,sans-serif;color:#111;}#mpx .mq-cp th{font:900 9px Arial,sans-serif;letter-spacing:.12em;color:#555;text-transform:uppercase;padding:1px 8px;}#mpx .mq-cp td{padding:1px 8px;text-align:center;}#mpx .mq-cp td:first-child{text-align:left;letter-spacing:.06em;text-transform:uppercase;}',
   '#mpx .mq-cpn{font:700 10px Arial,sans-serif;color:#555;}',
+  /* 14-dic (Roberto, maqueta _maquetas/multi-carrera-jugador-v2.html): LINEAS de la carrera en la fila de arriba del jugador (sin quitar sitio al juego) */
+  '#mpx .mx-top #mxWho{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}#mpx .mx-top #mxTime{flex:none;min-width:52px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}',
+  '#mpx #mxProg.ln{flex:1 1 0;min-width:110px;height:24px;margin:-1px 0;display:flex;flex-direction:column;justify-content:center;gap:3px;border-right:3px double #111;padding-right:1px;}',
+  '#mpx #mxProg.ln>span{display:block;position:relative;height:6px;border-radius:9px;background:#e4e4e1;}#mpx #mxProg.ln.n2{gap:5px;}#mpx #mxProg.ln.n2>span{height:8px;}#mpx #mxProg.ln.n4{gap:2px;}#mpx #mxProg.ln.n4>span{height:4px;}',
+  '#mpx #mxProg.ln i{display:block;position:absolute;left:0;top:0;bottom:0;min-width:6px;border-radius:9px;transition:width .5s cubic-bezier(.3,.8,.4,1);}#mpx #mxProg.ln .out{opacity:.35;}',
+  /* 14-dic: MARCADOR DEL PARTIDO. Amarillo = SOLO lo ya ganado (set o partido). Puede ganar el set = negro; puede ganar el partido = rojo */
+  '#mpx .mb{width:100%;border-radius:12px;overflow:hidden;border:3px solid #111;background:#fff;color:#111;text-align:center;}',
+  '#mpx .mb-h{background:#111;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 11px;font:900 15px Arial,sans-serif;}#mpx .mb-h small{font:700 11px Arial,sans-serif;color:#d5d5d5;}',
+  '#mpx .mb table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;}',
+  '#mpx .mb th{font:900 11px Arial,sans-serif;letter-spacing:0;text-transform:none;padding:6px 1px 5px;color:#777;background:#f4f4f1;border:0;border-bottom:2px solid #ddd;text-align:center;}#mpx .mb th.nm{width:29%;}',
+  '#mpx .mb td{height:44px;padding:0;text-align:center;font:900 22px Arial,sans-serif;color:#111;background:#fff;border:0;border-bottom:1px solid #e2e2de;font-variant-numeric:tabular-nums;}#mpx .mb tr:last-child td{border-bottom:0;}',
+  '#mpx .mb td.nm div{display:flex;align-items:center;height:44px;padding:0 4px 0 7px;border-left:9px solid #111;font:900 14px Arial,sans-serif;text-align:left;}#mpx .mb td.nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}#mpx .mb td.nm div.lg{font-size:11.5px;letter-spacing:-.02em;padding-left:5px;}',
+  '#mpx .mb td.pas{color:#8f8f8a;background:#fafaf8;}#mpx .mb td.fut{color:#c9c9c4;background:#fafaf8;}',
+  '#mpx .mb th.act{background:#b03020;color:#fff;border-bottom-color:#b03020;font-size:12px;}#mpx .mb td.act{font-size:30px;border-left:3px solid #b03020;border-right:3px solid #b03020;}#mpx .mb tr:last-child td.act{border-bottom:3px solid #b03020;}',
+  '#mpx .mb th.tot{color:#111;background:#e6e6e2;}#mpx .mb td.tot{background:#efefeb;font-size:28px;}',
+  '#mpx .mb td.win{background:#ffd34d;color:#111;font-size:30px;}#mpx .mb tr.ch td.nm,#mpx .mb tr.ch td.tot{background:#ffd34d;}',
+  '#mpx .mb tr.sp td.nm,#mpx .mb tr.sp td.act{background:#111;color:#fff;animation:mbpu 1s ease-in-out infinite;}#mpx .mb tr.mp td.nm,#mpx .mb tr.mp td.act,#mpx .mb tr.mp td.tot{background:#e02020;color:#fff;animation:mbpu .8s ease-in-out infinite;}@keyframes mbpu{50%{box-shadow:inset 0 0 0 3px #fff;}}',
+  '#mpx .mb-a{font:900 14px Arial,sans-serif;padding:9px 8px;background:#f4f4f1;border-top:2px solid #111;}#mpx .mb-a.sp{background:#111;color:#fff;}#mpx .mb-a.mp{background:#e02020;color:#fff;}#mpx .mb-a.win{background:#ffd34d;color:#111;font-size:17px;}',
+  '#mpx .mr-bn .mb{max-width:400px;margin:4px 0;}#mpx .mr-bn.bd{padding:12px;gap:8px;overflow:auto;justify-content:safe center;}#mpx .mr-bn.bd .mr-medal{width:76px;height:76px;flex:none;}#mpx .mr-bn.bd .mr-medal div{font-size:29px;}#mpx .mr-bn.bd b.mr-w{font-size:32px;}#mpx .mr-bn.bd .mr-bt{font-size:15px;margin:0;}#mpx .mr-bn.bd .mr-bl{display:none;}#mpx .mr-bn.bd .mr-tap{margin-top:6px;}',
+  '#mpx .mr-bw{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;}',
+  '@media (min-width:700px){#mpx .mr-bn .mb{max-width:620px;}#mpx .mr-bn .mb td,#mpx .mr-bn .mb td.nm div{height:72px;}#mpx .mr-bn .mb td{font-size:34px;}#mpx .mr-bn .mb td.act,#mpx .mr-bn .mb td.win{font-size:48px;}#mpx .mr-bn .mb td.tot{font-size:44px;}#mpx .mr-bn .mb td.nm div{font-size:20px;}#mpx .mr-bn .mb td.nm div.lg{font-size:17px;}#mpx .mr-bn .mb th{font-size:14px;}#mpx .mr-bn .mb-h{font-size:19px;}#mpx .mr-bn .mb-a{font-size:19px;}}',
+  '@media (min-width:700px) and (orientation:landscape){#mpx .mr-bn.bd{flex-direction:row;gap:28px;padding:20px;}#mpx .mr-bn.bd .mb{flex:1 1 0;max-width:760px;}#mpx .mr-bw{width:240px;}#mpx .mr-bn.bd .mr-tap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);margin:0;}}',
+  '#mpx #mxV_end.ef1 #mxEndNet,#mpx #mxV_end.ef1 .mq-lg,#mpx #mxV_end.ef2 .mq-g.oth{display:none;}#mpx #mxV_end.ef3 #mxTally{position:sticky;bottom:-12px;z-index:3;background:#fff;padding:6px 0 12px;}',
+  '@media (prefers-reduced-motion:reduce){#mpx .mb td{animation:none!important;}#mpx #mxProg.ln i{transition:none;}}',
   '#mpx #mxTally{border-top-color:#e2e2e2;}#mpx .mq-tt{color:#111;}#mpx .mq-tc{background:#f5f5f3;border-color:#dcdcdc;}#mpx .mq-tc b{color:#111;}'
   ].join('');
   document.head.appendChild(s);
@@ -2683,9 +2707,46 @@ function scFresh(){ return {set:1, n:0, g:{}, s:{}, champ:0, setw:0}; }
 function scApply(sc0, w, cmp){
   var sc=sc0?JSON.parse(JSON.stringify(sc0)):scFresh(); if(sc.champ) sc=scFresh(); sc.setw=0; if(!w) return sc;
   cmp=cmp||{g:1,s:1}; sc.n=(sc.n||0)+1; sc.g[w]=(sc.g[w]||0)+1;
-  if(sc.g[w]>=(+cmp.g||1)){   /* 3-dic (Roberto): el set lo gana el primero que llega a N juegos */ sc.s[w]=(sc.s[w]||0)+1; sc.setw=w; if(sc.s[w]>=need(cmp.s)) sc.champ=w; else { sc.set=(sc.set||1)+1; sc.g={}; sc.n=0; } }
+  if(sc.g[w]>=(+cmp.g||1)){   /* 3-dic (Roberto): el set lo gana el primero que llega a N juegos */ sc.s[w]=(sc.s[w]||0)+1; sc.setw=w; if(!sc.h){ sc.h=[]; for(var z=1;z<(sc.set||1);z++) sc.h.push({w:0,g:{}}); } sc.h.push({w:w,g:Object.assign({},sc.g)});   /* 14-dic: sets ya jugados (quien lo gano y los juegos de cada uno) */ if(sc.s[w]>=need(cmp.s)) sc.champ=w; else { sc.set=(sc.set||1)+1; sc.g={}; sc.n=0; } }
   return sc;
 }
+/* marcador de la sala contando ya el juego que acaba de terminar */
+function scNow(d){ return scApply(d.sc, ((d.end||{}).r!=='stop' && !(d.sc && d.sc.zr===d.round))?d.win:0, d.comp); }
+function mBoard(d){   /* marcador del partido (Grupos): columna grande = set en juego; jugados, con el ganador en amarillo; los que faltan, vacios */
+  var cp=d.comp||{g:1,s:1}, g=+cp.g||1, n=+cp.s||1, nd=need(n), v=scNow(d), ts=teamsIn(d), hs=(v.h||[]).slice(), j, h, sp=[], mp=[], a, cur, jw;
+  var play=!v.champ && !v.setw;   /* set en marcha; si no, el que acaba de terminar es el ultimo de hs */
+  while(hs.length<(play?(v.set||1)-1:0)) hs.push({w:0,g:{}});   /* sala abierta con la version anterior: sets sin detalle */
+  cur=play?hs.length:hs.length-1; jw=!play && !v.champ;
+  h='<div class="mb"><div class="mb-h"><span>Partido</span><small>Set: primero a '+g+(g===1?' juego':' juegos')+' &middot; al mejor de '+n+(n===1?' set':' sets')+'</small></div><table><tr><th class="nm"></th>';
+  for(j=0;j<n;j++) h+='<th class="'+((j===cur && !v.champ)?'act':'')+'">'+(n>3?'S':'Set ')+(j+1)+'</th>';
+  h+='<th class="tot">Sets</th></tr>';
+  ts.forEach(function(t){
+    var c=v.g[t]||0, won=v.s[t]||0, one=play && c===g-1, m=one && won===nd-1 && (g>1||nd>1), b=one && g>1 && !m, nm=tname(d,t);
+    if(m) mp.push(nm); else if(b) sp.push(nm);
+    h+='<tr class="'+(v.champ===t?'ch':m?'mp':b?'sp':'')+'"><td class="nm"><div'+(nm.length>7?' class="lg"':'')+' style="border-left-color:'+(t===4?'#cfcfcb':TEAMS[t].c)+'"><span>'+esc(nm)+'</span></div></td>';
+    for(j=0;j<n;j++){
+      var H=hs[j];
+      if(H) h+='<td class="'+(j===cur && jw?'act':'pas')+(H.w===t?' win':'')+'">'+(H.w?(H.g[t]||0):'&middot;')+'</td>';
+      else h+=(play && j===cur)?'<td class="act">'+c+'</td>':'<td class="fut">&ndash;</td>';
+    }
+    h+='<td class="tot">'+won+'</td></tr>';
+  });
+  function L(x){ return x.map(esc).join(' y ')+(x.length>1?' pueden ganar ':' puede ganar '); }
+  if(v.champ) a=['win','&iexcl;Partido para '+esc(tname(d,v.champ))+'!'];
+  else if(v.setw) a=['win','Set '+hs.length+' para '+esc(tname(d,v.setw))];
+  else if(mp.length) a=['mp',L(mp)+'el PARTIDO'+(sp.length?' &middot; '+sp.map(esc).join(' y ')+', el set':'')];
+  else if(sp.length) a=['sp',L(sp)+'el set '+(cur+1)];
+  else a=['','Set '+(cur+1)+' &middot; juego '+(v.n||0)+' terminado'];
+  return h+'</table><div class="mb-a '+a[0]+'">'+a[1]+'</div></div>';
+}
+/* lineas de la carrera en la fila de arriba: L=[{t:equipo, f:0..1, out}]. Solo se crean una vez por juego; despues cambia el ancho (avanzan suave) */
+function lines(L, key){
+  var p=q('mxProg'), k='ln:'+key;
+  if(p.__k!==k || p.children.length!==L.length){ p.__k=k; p.className='ln n'+L.length; p.setAttribute('aria-hidden','true');
+    p.innerHTML=L.map(function(x){ return '<span><i style="width:0;background:'+(x.t===4?'#fff;box-shadow:inset 0 0 0 1.5px #555':TEAMS[x.t].c)+'"></i></span>'; }).join(''); }
+  L.forEach(function(x,i){ var e=p.children[i]; e.className=x.out?'out':''; e.firstChild.style.width=(100*Math.max(0,Math.min(1,x.f||0))).toFixed(1)+'%'; });
+}
+function progTxt(h){ var p=q('mxProg'); p.__k=''; p.className=''; p.innerHTML=h; }
 function isEnd(){ return !!A().endless; }
 function shown(st){ st=st||0; return A().shown?A().shown(st):st; }
 function unitTxt(){ return A().unit||'aciertos'; }
@@ -2850,14 +2911,15 @@ function play(d){
   var part, team=0;
   if(isDuel(d)) return playDuel(d);
   if(d.kind==='grp'){
-    var me=d.pl&&d.pl[M.sid], ts=teamsIn(d), mini='';
-    for(i=0;i<ts.length;i++) mini+=chip(ts[i], esc(tname(d,ts[i]).charAt(0))+' '+(d.tm[ts[i]].out?'&#10005;':shown(d.tm[ts[i]].step)))+' ';
-    q('mxProg').innerHTML=mini; part=!!me;
+    var me=d.pl&&d.pl[M.sid], ts=teamsIn(d);
+    var mxE=8; if(isEnd()) ts.forEach(function(t){ mxE=Math.max(mxE, shown((d.tm[t]||{}).step)+3); });
+    if(me) lines(ts.map(function(t){ var R0=d.tm[t]||{}; return {t:t, out:!!R0.out, f:isPts()?teamPts(d,t)/((tot||1)*100):(isEnd()?shown(R0.step)/mxE:shown(R0.step)/(shown(tot)||1))}; }), d.round+':'+ts.join(','));   /* 14-dic (Roberto): la carrera en la pantalla de cada jugador, en el sitio de las cajitas R5 A7 V4 */
+    part=!!me;
     if(me){ team=me.t; P.style.setProperty('--mxc',TEAMS[team].f); q('mxWho').innerHTML=chip(team, esc(tname(d,team))+' · '+esc(me.ini||'?')); }
     else race(d);
   } else {
     part=!!(d.st&&d.st[M.sid]); P.style.removeProperty('--mxc');
-    q('mxProg').textContent=d.step+' / '+tot;
+    progTxt(d.step+' / '+tot);
     q('mxWho').textContent=part?('Estación '+d.st[M.sid].n):('Activa: estación '+((d.st[d.active]||{}).n||'--'));
     if(!part) q('mxDir').innerHTML='<b>'+d.step+'</b><span>de '+tot+'</span><em>'+(A().surprise?'En juego':'Turno de la estación '+((d.st[d.active]||{}).n||'--'))+'</em>';
   }
@@ -3149,10 +3211,12 @@ function playDuel(d){
   var P=q('mxPlay'), stage=q('mxStage'), me=d.pl&&d.pl[M.sid], mi=dMine(d,M.sid), playing=d.state==='play';
   P.classList.remove('race'); P.classList.toggle('dir', !mi);
   if(me) P.style.setProperty('--mxc',TEAMS[me.t].f); else P.style.removeProperty('--mxc');
-  if(!mi){ endTurn(); q('mxWho').innerHTML=me?chip(me.t, esc(tname(d,me.t))+' · '+esc(me.ini||'?')):'Duelos'; q('mxProg').textContent=''; q('mxDir').innerHTML=dBoard(d); return; }
+  if(!mi){ endTurn(); q('mxWho').innerHTML=me?chip(me.t, esc(tname(d,me.t))+' · '+esc(me.ini||'?')):'Duelos'; progTxt(''); q('mxDir').innerHTML=dBoard(d); return; }
   var opp=mi.side==='a'?mi.p.b:mi.p.a, mine=(d.ps||{})[M.sid]||{}, ob=dSideBest(d,opp)||{}, w=dWinner(d,mi.p);
   q('mxWho').innerHTML=chip(me.t, esc(me.ini||'?')+' vs '+esc(opp.map(function(s){ return (d.pl[s]||{}).ini||'?'; }).join('+')));
-  q('mxProg').innerHTML='T&uacute; <b>'+(isPts()?dPts(mine):shown(mine.step||0))+'</b> &middot; '+(isPts()?dPts((d.ps||{})[ob.s]):shown(ob.step||0))+(w?(w===mi.side?' &middot; &iexcl;Ganas!':' &middot; Pierdes'):'');
+  if(w) progTxt(w===mi.side?'&iexcl;Ganas!':'Pierdes');
+  else { var dt=total(d)||1, dv=function(P0){ return isPts()?dPts(P0)/(dt*100):shown((P0||{}).step||0)/(shown(dt)||1); };
+    lines([{t:me.t, f:dv(mine)},{t:me.t===1?2:1, f:dv((d.ps||{})[ob.s]||{})}], 'd'+d.round); }   /* 14-dic: dos lineas, la tuya y la de tu rival */
   var mt=myTurn(d);
   if(mt){ runTurn(d, mt, me.t, A().surprise?((d.set && d.set.__w && d.set.__w[mt.step]!=null)?d.set.__w[mt.step]:500):0); return; }   /* solo en su movil: con sorpresa, espera al azar antes de cada estimulo */
   if(M.turnKey) endTurn();
@@ -3296,9 +3360,10 @@ function raceFin(d){
   else if(e.r==='chain'){ var ws=shown((d.tm[d.win]||{}).step); sub=ws+' '+unitTxt(); rcSay(wn+' gana con '+ws+' '+unitTxt(), W.k); }
   else if(e.r==='pts'){ sub=teamPts(d,d.win)+' puntos'; rcSay(wn+' gana con '+teamPts(d,d.win)+' puntos', W.k); }
   else { sub='Los demás equipos han fallado'; rcSay(wn+' gana: los demás, eliminados', W.k); }
-  q('mrBn').innerHTML='<div class="mr-medal"><div style="background:radial-gradient(circle at 35% 30%,'+W.l+' 0%,'+W.c+' 55%,#000 140%);color:'+W.t+'">1&ordm;</div></div>'
-    +'<b'+(wn.length>7?' style="font-size:30px"':'')+'>&iexcl;Gana<br><span style="color:'+W.k+'">'+esc(wn)+'</span>!</b><div class="mr-bt">'+esc(sub)+'</div><div class="mr-bl"></div><div class="mr-tap">TOCA PARA VER RESULTADOS</div>';
-  q('mrBn').classList.add('on');
+  var bd=d.comp?mBoard(d):'';   /* 14-dic (Roberto): al acabar la carrera, tambien el marcador del partido */
+  q('mrBn').innerHTML='<div class="mr-bw"><div class="mr-medal"><div style="background:radial-gradient(circle at 35% 30%,'+W.l+' 0%,'+W.c+' 55%,#000 140%);color:'+W.t+'">1&ordm;</div></div>'
+    +'<b class="mr-w"'+(wn.length>7?' style="font-size:'+(bd?26:30)+'px"':'')+'>&iexcl;Gana<br><span style="color:'+W.k+'">'+esc(wn)+'</span>!</b><div class="mr-bt">'+esc(sub)+'</div><div class="mr-bl"></div></div>'+bd+'<div class="mr-tap">TOCA PARA VER RESULTADOS</div>';
+  q('mrBn').classList.toggle('bd',!!bd); q('mrBn').classList.add('on');
   return true;
 }
 /* ---------- fin ---------- */
@@ -3330,7 +3395,7 @@ function end(d){
         +'<div class="mq-w"><b style="color:'+X.k+'">'+esc(tname(d,t))+'</b><span>'+(isPts()?(R.step||0)+'/'+tt0+' ejercicios':(tk?'Media '+fmt(tr/tk):'&nbsp;'))+'</span></div><div class="mq-big">'+big+'</div></div>';
       if(R.out && R.fail) sub+='<div class="mq-x">'+(d.pl[f.s]?'Fallo de '+esc(d.pl[f.s].ini)+': ':'Fallo: ')+esc(f.msg||'')+'</div>';
       var ps=ms.slice().sort(function(x,y){ var A1=agg[x], B1=agg[y]; if(isPts()) return B1.p-A1.p; if(!A1.k||!B1.k) return (B1.k?1:0)-(A1.k?1:0); return A1.rt/A1.k-B1.rt/B1.k; });
-      sub+='<div class="mq-g" style="grid-template-rows:repeat('+Math.max(1,Math.ceil(ps.length/2))+',auto)">';
+      sub+='<div class="mq-g'+((me && me.t!==t)?' oth':'')+'" style="grid-template-rows:repeat('+Math.max(1,Math.ceil(ps.length/2))+',auto)">';
       ps.forEach(function(s){ var a=agg[s]; var nf=((R.pf||{})[s]||0); sub+='<div class="mq-p"><b>'+esc(d.pl[s].ini||'?')+(s===M.sid?'*':'')+'</b><i>'+a.c+' &middot; '+(isPts()?a.p+' pts':(a.k?fmt(a.rt/a.k):'--'))+(nf?' &middot; <span style="color:#d02020">'+nf+(nf===1?' fallo':' fallos')+'</span>':'')+'</i></div>'; });
       sub+='</div></div>';
     });
@@ -3352,13 +3417,8 @@ function end(d){
   var cm=cam.length?cam.reduce(function(a,b){ return a+b; },0)/cam.length:0;
   q('mxEndNet').textContent=(cam.length && !isEnd())?('Paso de turno (red y espera): '+Math.round(cm)+' ms de media'):'';
   q('mxAgainW').style.display=coach?'':'none'; q('mxZeroE').style.display=(coach && d.kind==='grp')?'':'none';
-  if(d.kind==='grp' && d.comp){   /* 2-dic: marcador de la COMPETICION, en pequeno junto a Start */
-    var cp=d.comp, vw=scApply(d.sc, (e.r!=='stop' && !(d.sc && d.sc.zr===d.round))?d.win:0, cp), tsx=teamsIn(d), tt2, hd2, rr='';
-    if(vw.champ) hd2='&iexcl;Partido para <span style="color:'+TEAMS[vw.champ].k+'">'+esc(tname(d,vw.champ))+'</span>!';
-    else if(vw.setw) hd2='Set '+((vw.set||2)-1)+' para <span style="color:'+TEAMS[vw.setw].k+'">'+esc(tname(d,vw.setw))+'</span>';
-    else hd2='Set '+(vw.set||1)+' &middot; juego '+(vw.n||0);
-    for(tt2=0;tt2<tsx.length;tt2++){ var x2=tsx[tt2]; var bl=(!vw.champ && !vw.setw && cp.g>1 && (vw.g[x2]||0)===cp.g-1)?' class="mx-blink"':''; rr+='<tr'+bl+'><td style="color:'+TEAMS[x2].k+'">'+esc(tname(d,x2))+'</td><td>'+((vw.champ||vw.setw)&&!vw.champ?0:(vw.g[x2]||0))+'</td><td>'+(vw.s[x2]||0)+'</td></tr>'; }   /* a un juego de ganar el set: parpadea */
-    q('mxTally').innerHTML='<div class="mq-tt">'+hd2+'</div><table class="mq-cp"><tr><th></th><th>Juegos</th><th>Sets</th></tr>'+rr+'</table><div class="mq-cpn">Set: el primero que llega a '+cp.g+(cp.g===1?' juego':' juegos')+' &middot; partido al mejor de '+cp.s+(cp.s===1?' set':' sets')+'</div>';
+  if(d.kind==='grp' && d.comp){   /* 14-dic: marcador del partido, protagonista en la parte de abajo */
+    q('mxTally').innerHTML=mBoard(d);
   } else if(d.kind==='grp'){   /* marcador global: lo guardado + esta partida (si no se ha parado) */
     var tl=Object.assign({}, d.wins||{}), np=d.played||0, th='', tt;
     if(e.r!=='stop'){ np++; if(d.win) tl[d.win]=(tl[d.win]||0)+1; }
@@ -3366,8 +3426,17 @@ function end(d){
     q('mxTally').innerHTML='<div class="mq-tt">Global &middot; '+np+(np===1?' partida':' partidas')+'</div><div class="mq-tr">'+th+'</div>';
   } else q('mxTally').innerHTML='';
   if(d.kind==='grp' && coach) q('mxTally').insertAdjacentHTML('beforeend','<div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dlobby">Volver a la sala</button></div></div>');   /* 3-dic: cambiar equipos o quitar a alguien */
-  view('end');
+  view('end'); endFit();
 }
+/* 14-dic: en el movil del deportista el marcador del partido SIEMPRE se ve entero abajo: si no cabe todo, primero se quitan los datos de red y la leyenda,
+   despues el detalle por jugador de los demas equipos y, si aun no cabe, el marcador se queda fijo abajo y lo de arriba se desplaza */
+function endFit(){
+  var v=q('mxV_end'), p=v && v.querySelector('.mx-pb'), d=M.d, i, K=['ef1','ef2','ef3']; if(!p) return;
+  K.forEach(function(c){ v.classList.remove(c); });
+  if(!d || d.state!=='end' || d.kind!=='grp' || isDuel(d) || !d.comp || M.role==='coach') return;
+  for(i=0;i<3 && p.scrollHeight>p.clientHeight+1;i++) v.classList.add(K[i]);
+}
+window.addEventListener('resize', function(){ if(M.d && M.d.state==='end') endFit(); });
 })();
 </script>
 <script>
