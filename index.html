@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v84</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v85</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -3444,10 +3444,14 @@ window.MPA={ surprise:true,   /* 27-nov: sin aviso de a quien le toca */
 (function(){
   var P=new URLSearchParams(location.search);
   if(P.get('lab')!=='1'){ window.RDSLAB=null; return; }
-  var L=window.RDSLAB={ on:true, v:1, P:P, sid:P.get('session')||'', aid:P.get('att')||'',
+  var L=window.RDSLAB={ on:true, v:2, P:P, sid:P.get('session')||'', aid:P.get('att')||'',
     ini:(P.get('ini')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3), dep:P.get('dep')||'',
     app:'', appName:'', opts:[], cfg:{}, hide:[], cmds:{}, trials:[], t0:0, started:false, ended:false, last:null };
   document.documentElement.classList.add('rds-lab');
+  /* v2 (14-dic-2026): dentro de Lab la app NO se recarga sola al activarse una version nueva del Service Worker (en un iPad con la
+     copia antigua eso la devolvia a su pantalla de inicio a mitad de sesion). La version nueva queda lista para la proxima vez. */
+  window.swReloaded=true; window.swRefreshing=true;
+  try{ navigator.serviceWorker.addEventListener('controllerchange', function(e){ e.stopImmediatePropagation(); }); }catch(e){}
   /* Pantallas en Lab (12-dic-2026): el encabezado lo pone SuiteRDS (se quita el de la app), la entrada va seguida arriba
      (titulo, logo, opciones, START sin recuadro negro) y "Ejercicio finalizado" sale en blanco */
   (function(){ var st=document.createElement('style'), h='html.rds-lab ';
@@ -3524,9 +3528,21 @@ window.MPA={ surprise:true,   /* 27-nov: sin aviso de a quien le toca */
       L.applyIdentity();
       if(L.afterBoot) L.afterBoot();
       var tg=document.querySelector('.rds-lab-tag'); if(tg && tg.parentNode) tg.parentNode.classList.add('rds-lab-box');
+      L.ready=true;
       L.send('ready',{opts:L.opts, cfg:L.cfg, cfgTxt:L.cfgText()});
     },0); }
-    if(document.readyState==='complete') go(); else window.addEventListener('load', go);
+    /* Con mala conexion 'load' se retrasa por la descarga de Firebase: se espera como mucho 2,5 s, salvo en las apps que
+       terminan de montarse en ese momento (L.needLoad: Reaction y Ball Coordination) */
+    var done=false; function once(){ if(done) return; done=true; go(); }
+    if(document.readyState==='complete') once();
+    else { window.addEventListener('load', once); if(!L.needLoad) setTimeout(once, 2500); }
+  };
+  /* START sin boton (14-dic-2026): SuiteRDS lo llama DENTRO del toque en su propio boton (asi iOS deja sonar el audio de la app) */
+  L.go=function(){
+    if(!L.ready || (L.started && !L.ended)) return false;
+    try{ if(typeof window.unlockAudio==='function') window.unlockAudio(); }catch(e){}
+    var b=document.getElementById('btn-start'); if(!b) return false;
+    b.click(); return true;
   };
 })();
 </script>
