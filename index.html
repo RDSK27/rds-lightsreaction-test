@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v87</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v88</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2586,7 +2586,7 @@ function drawCreate(){
     else h+='<div class="mx-lbl">'+esc(r1.label)+'</div>'+seg(r1.k,r1.items,M.cfg[r1.k]); }
   var rl=(A().rules?A().rules(M.cfg,M.kind):'')||'';
   h+='<div class="mx-hint">'+(g?'Si alguien falla, lo vuelve a hacer. ':'Un fallo termina. ')+esc(rl)+'</div></div>';
-  if(g && M.dm!=='elim') h+='<div class="mx-card"><div class="mx-lbl">Competici&oacute;n</div><div class="mx-two"><div><div class="mx-lbl">Juegos para el set</div>'+seg('cg',[['1','1'],['3','3'],['5','5']],M.cg)+'</div><div><div class="mx-lbl">Sets (al mejor de)</div>'+seg('cs',[['1','1'],['3','3'],['5','5']],M.cs)+'</div></div></div>';
+  if(g && M.dm!=='elim') h+='<div class="mx-card"><div class="mx-lbl">Competici&oacute;n</div><div class="mx-two"><div><div class="mx-lbl">Juegos para el set</div>'+seg('cg',[['1','1'],['3','3'],['5','5']],M.cg)+'</div><div><div class="mx-lbl">Sets (al mejor de)</div>'+seg('cs',[['1','1'],['3','3'],['5','5']],M.cs)+'</div></div>'+(M.nT>2 && M.cs>1?'<div class="mx-hint">Con '+M.nT+' equipos gana el primero que llegue a '+need(M.cs)+' sets. Si empatan, se juega otro set.</div>':'')+'</div>';
   h+='<div class="mx-card"><div class="mx-lbl">Mi m&oacute;vil</div>'+seg('role',[['dir','Solo dirijo'],['est',g?'Juego (Rojo)':'Participa']],M.role0)   /* 29-nov (Roberto): Solo dirijo a la izquierda y por defecto */;
   if(!(g && M.role0==='dir')){
     h+='<div class="mx-lbl">'+(g?'Tus iniciales':'Deportista')+'</div><div class="mx-ath"><input id="mxAthIni" type="text" maxlength="3" placeholder="INI" autocomplete="off" value="'+esc(keepIni)+'">';
@@ -2722,14 +2722,15 @@ function mBoard(d){   /* marcador del partido (Grupos): columna grande = set en 
   var play=!v.champ && !v.setw;   /* set en marcha; si no, el que acaba de terminar es el ultimo de hs */
   while(hs.length<(play?(v.set||1)-1:0)) hs.push({w:0,g:{}});   /* sala abierta con la version anterior: sets sin detalle */
   cur=play?hs.length:hs.length-1; jw=!play && !v.champ;
-  h='<div class="mb"><div class="mb-h"><span>Partido</span><small>Set: primero a '+g+(g===1?' juego':' juegos')+' &middot; al mejor de '+n+(n===1?' set':' sets')+'</small></div><table><tr><th class="nm"></th>';
-  for(j=0;j<n;j++) h+='<th class="'+((j===cur && !v.champ)?'act':'')+'">'+(n>3?'S':'Set ')+(j+1)+'</th>';
+  var nc=Math.max(n,cur+1), mt=ts.length>2;   /* 17-dic (Roberto): con 3-4 equipos (1-1-1) hacen falta mas sets que n: una columna por cada set de desempate */
+  h='<div class="mb"><div class="mb-h"><span>Partido</span><small>'+(mt?'Set: '+g+(g===1?' juego':' juegos')+' &middot; Partido: '+nd+(nd===1?' set':' sets'):'Set: primero a '+g+(g===1?' juego':' juegos')+' &middot; al mejor de '+n+(n===1?' set':' sets'))+'</small></div><table><tr><th class="nm"></th>';
+  for(j=0;j<nc;j++) h+='<th class="'+((j===cur && !v.champ)?'act':'')+'">'+(nc>3?'S':'Set ')+(j+1)+'</th>';
   h+='<th class="tot">Sets</th></tr>';
   ts.forEach(function(t){
     var c=v.g[t]||0, won=v.s[t]||0, one=play && c===g-1, m=one && won===nd-1 && (g>1||nd>1), b=one && g>1 && !m, nm=tname(d,t);
     if(m) mp.push(nm); else if(b) sp.push(nm);
     h+='<tr class="'+(v.champ===t?'ch':m?'mp':b?'sp':'')+'"><td class="nm"><div'+(nm.length>7?' class="lg"':'')+' style="border-left-color:'+(t===4?'#cfcfcb':TEAMS[t].c)+'"><span>'+esc(nm)+'</span></div></td>';
-    for(j=0;j<n;j++){
+    for(j=0;j<nc;j++){
       var H=hs[j];
       if(H) h+='<td class="'+(j===cur && jw?'act':'pas')+(H.w===t?' win':'')+'">'+(H.w?(H.g[t]||0):'&middot;')+'</td>';
       else h+=(play && j===cur)?'<td class="act">'+c+'</td>':'<td class="fut">&ndash;</td>';
@@ -2738,7 +2739,7 @@ function mBoard(d){   /* marcador del partido (Grupos): columna grande = set en 
   });
   function L(x){ return x.map(esc).join(' y ')+(x.length>1?' pueden ganar ':' puede ganar '); }
   if(v.champ) a=['win','&iexcl;Partido para '+esc(tname(d,v.champ))+'!'];
-  else if(v.setw) a=['win','Set '+hs.length+' para '+esc(tname(d,v.setw))];
+  else if(v.setw) a=['win','Set '+hs.length+' para '+esc(tname(d,v.setw))+(mt && ts.every(function(t){ return (v.s[t]||0)===nd-1; })?'<br>Empate a '+(nd-1)+': set '+(hs.length+1)+' de desempate':'')];
   else if(mp.length) a=['mp',L(mp)+'el PARTIDO'+(sp.length?' &middot; '+sp.map(esc).join(' y ')+', el set':'')];
   else if(sp.length) a=['sp',L(sp)+'el set '+(cur+1)];
   else a=['','Set '+(cur+1)+' &middot; juego '+(v.n||0)+' terminado'];
