@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v88</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v89</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2141,6 +2141,7 @@ var FBT={
   watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?norm(conv(s.data({serverTimestamps:'estimate'}))):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
   tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?norm(conv(s.data())):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
   del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); },
+  mrg:function(c,v){ return fb().then(function(x){ return x.F.setDoc(x.F.doc(x.db,col(),c), prep(x.F,v), {merge:true}); }); },   /* documentos auxiliares: se crean solos; mezcla lo de cada movil */
   up:function(c,u){ return fb().then(function(x){ return x.F.updateDoc(x.F.doc(x.db,col(),c), prep(x.F,u)); }); }   /* 3-dic: duelos, cada jugador solo escribe lo suyo */
 };
 var LOC=(function(){
@@ -2156,6 +2157,7 @@ var LOC=(function(){
     put:function(c,fn){ return new Promise(function(ok){ localStorage.setItem(key(c),JSON.stringify(fix(fn(rd(c))))); emit(c); ok(); }); },
     watch:function(c,f){ (subs[c]=subs[c]||[]).push(f); setTimeout(function(){ f(norm(rd(c))); },0); return function(){ subs[c]=(subs[c]||[]).filter(function(g){ return g!==f; }); }; },
     tx:function(c,fn){ return new Promise(function(ok,ko){ var d=rd(c), u; try{ u=fn(norm(d)); }catch(e){ return ko(e); } if(!u) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); },
+    mrg:function(c,v){ return new Promise(function(ok){ var d=rd(c)||{}; (function mz(o,n){ for(var k in n){ if(n[k] && typeof n[k]==='object' && !Array.isArray(n[k])){ if(!o[k]||typeof o[k]!=='object') o[k]={}; mz(o[k],n[k]); } else o[k]=n[k]; } })(d,fix(v)); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); },
     del:function(c){ localStorage.removeItem(key(c)); emit(c); return Promise.resolve(); },
     up:function(c,u){ return new Promise(function(ok){ var d=rd(c); if(!d) return ok(false); apply(d,u); localStorage.setItem(key(c),JSON.stringify(d)); emit(c); ok(true); }); }
   };
@@ -2543,13 +2545,13 @@ window.mpEnter=function(){
   try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ M.wl=w; }).catch(function(){}); }catch(e){}
 };
 function exit(){ quit(); waitOff(); detach(); q('mpx').style.display='none'; document.body.style.overflow=''; try{ if(M.wl) M.wl.release(); }catch(e){} M.wl=null; if(A().onExit) try{ A().onExit(); }catch(e){} }
-function detach(){ if(M.wdIv){ clearInterval(M.wdIv); M.wdIv=0; } if(M.goTo){ clearTimeout(M.goTo); M.goTo=0; } if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; M.rc=null; }
+function detach(){ axOff(); if(M.wdIv){ clearInterval(M.wdIv); M.wdIv=0; } if(M.goTo){ clearTimeout(M.goTo); M.goTo=0; } if(M.unsub){ try{ M.unsub(); }catch(e){} M.unsub=null; } timers(); endTurn(); M.on=false; M.d=null; M.code=''; M.role=''; M.lastRound=-1; M.idleKey=''; M.rc=null; }
 function timers(){ if(M.cdIv){ clearInterval(M.cdIv); M.cdIv=0; } if(M.tickIv){ clearInterval(M.tickIv); M.tickIv=0; } q('mxCd') && (q('mxCd').style.display='none'); }
 function leave(){ quit(); detach(); view('menu'); }
 /* 3-dic (Roberto: "si se sale de multi, ya esta: todo borrado"). SALIR: el entrenador BORRA la sala (todos fuera); un jugador o estacion
    se QUITA de la sala tambien a mitad de partida (su equipo sigue; si era su turno pasa a un companero; si el equipo se queda sin nadie,
    queda fuera). El entrenador tambien puede quitar a cualquiera en la sala (la X de cada nombre). */
-function quit(){ var c=M.code, sid=M.sid, tr=T(); if(!c) return; if(M.role==='coach') tr.del(c).catch(function(){}); else tr.tx(c,function(d){ return dropUpd(d,sid); }).catch(function(){}); }
+function quit(){ var c=M.code, sid=M.sid, tr=T(); if(!c) return; if(M.role==='coach'){ tr.del(c).catch(function(){}); [RD,'_p1','_p2','_p3','_p4'].forEach(function(x,i){ if(x===RD || c.charAt(0)==='g') tr.del(c+x).catch(function(){}); }); } else tr.tx(c,function(d){ return dropUpd(d,sid); }).catch(function(){}); }
 function dropUpd(r,sid,rep){   /* update para quitar a sid (rep: quien le sustituye, al volver a entrar con las mismas iniciales) */
   var u={}; if(!r) return null;
   var playing=(r.state==='play' || r.state==='count');
@@ -2675,15 +2677,44 @@ function waitGrp(code, t, ini){   /* sala cerrada: esperar a que el entrenador l
   view('wait');
   M.waitUn=T().watch('g'+code.slice(0,3), function(d){ if(d && d.kind==='grp' && d.open && M.view==='wait'){ waitOff(); joinGrp(code); } });
 }
-function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.lastSnap=performance.now(); M.unsub=T().watch(code,onRoom); if(!M.wdIv) M.wdIv=setInterval(wd,2000); }
+function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.lastSnap=M.chgAt=performance.now(); M.sig=''; M.unsub=T().watch(code,onRoom); axCoach(); if(!M.wdIv) M.wdIv=setInterval(wd,2000); }
 /* 10-dic (Roberto: con su wifi, cuando los demas habian terminado, algun movil seguia en el ejercicio sin que saliera nada). La escucha
    de la sala puede quedarse dormida sin dar error en datos moviles o wifis con filtros. VIGILANTE: si en juego pasan WD_PLAY ms sin
    recibir nada (WD_IDLE en la sala o resultados), o el movil vuelve a tener red o vuelve a la app, se vuelve a conectar a la sala y
    recoge su estado real (cuesta 1 lectura). */
+/* 21-dic (Roberto: cuota de lecturas de Firestore agotada el 18-dic). Volver a conectarse cuesta 1 lectura por movil, y con la sala quieta se
+   hacia cada 20 s toda la tarde. Ahora, cuanto mas tiempo lleva la sala SIN CAMBIOS, mas espaciado: en juego 5 s, luego 10 y 20 (en las apps de turnos
+   largos, MPA con idleUpd, desde 10 s); en la sala o en resultados 20 s los 2 primeros minutos, 60 s hasta los 10 y despues 3 min. Un movil
+   dormido se recupera tambien al tocar la pantalla, y con la pantalla apagada o en otra app no se gasta nada (al volver se conecta). */
 var WD_PLAY=5000, WD_IDLE=20000;
-function wd(){ if(!M.on || !M.code) return; var d0=M.d;
-  if(d0 && d0.state==='count' && !d0.go && parts(d0).indexOf(M.sid)>=0 && !(d0.rdy && d0.rdy[M.sid]===d0.round) && performance.now()-(M.ackAt||0)>1500){ M.ackAt=performance.now(); var ua={}; ua['rdy.'+M.sid]=d0.round; T().up(M.code,ua).catch(function(){}); }   /* confirmacion perdida: otra vez */
-  var d=M.d, now=performance.now(), lim=(d && (d.state==='play' || d.state==='count'))?WD_PLAY:WD_IDLE; if(now-(M.lastSnap||now)>=lim && now-(M.lastSync||0)>=WD_PLAY) resync(); }
+function wdLim(d,now){ var q0=now-(M.chgAt||now); if(d && (d.state==='play' || d.state==='count')) return q0>40000?20000:((q0>15000 || A().idleUpd)?10000:WD_PLAY); return q0>600000?180000:(q0>120000?60000:WD_IDLE); }
+function wd(){ if(!M.on || !M.code || document.hidden) return; var d=M.d, now=performance.now();
+  if(d && d.state==='count' && !d.go && parts(d).indexOf(M.sid)>=0 && !acked(d) && now-(M.ackAt||0)>1500) sendAck(d);   /* confirmacion perdida: otra vez */
+  if(now-(M.lastSnap||now)>=wdLim(d,now) && now-(M.lastSync||0)>=WD_PLAY) resync(); }
+document.addEventListener('pointerdown', function(){ var d=M.d, n=performance.now(); if(M.on && M.code && !(d && d.state==='play') && n-(M.lastSnap||n)>WD_IDLE && n-(M.lastSync||0)>WD_IDLE) resync(); }, {passive:true, capture:true});
+/* ---------- documentos auxiliares (21-dic): lo que solo interesa a algunos moviles no va en la sala, que la leen todos ----------
+   d.ax = marca distinta en cada juego (la pone start(); una sala empezada con una version anterior no la lleva y todo va por la sala, como antes).
+   <sala>_r  : {rdy:{<sid>:ax}} confirmaciones de "me ha llegado el juego"; solo las escucha el entrenador.
+   <sala>_p<equipo> : {k:ax, s:turno, y:intento, n:progreso} puntitos / linea del companero; solo los escucha su equipo. */
+var RD='_r';
+function axNew(){ return Math.random().toString(36).slice(2,8)+Date.now().toString(36); }
+function acked(d){ return !!(d.rdy && d.rdy[M.sid]===d.round) || !!(d.ax && M.ackOk===d.ax); }
+function sendAck(d){
+  if(d.ax && M.ackPend===d.ax) return;   /* ya esta en camino (sin red, sale solo al volver) */
+  M.ackRound=d.round; M.ackAt=performance.now();
+  function room(){ var ua={}; ua['rdy.'+M.sid]=d.round; T().up(M.code,ua).catch(function(){ M.ackRound=-1; }); }
+  if(!d.ax) return room();
+  var v={}, k=d.ax; v[M.sid]=k; M.ackPend=k; T().mrg(M.code+RD,{rdy:v}).then(function(){ M.ackOk=k; }).catch(function(){ if(M.ackPend===k) M.ackPend=''; if(M.on) room(); });
+}
+function axCoach(){ if(M.rdUn){ try{ M.rdUn(); }catch(e){} M.rdUn=null; } M.rdyX={}; if(M.role!=='coach') return; M.rdUn=T().watch(M.code+RD, function(x){ M.rdyX=(x && x.rdy)||{}; var d=M.d; if(M.on && d && d.state==='count' && !d.go) goCheck(d); }); }
+function axTeam(d){   /* escucha el progreso de mi equipo (solo si la app lo ensena y hay companeros) */
+  var me=d && d.ax && d.kind==='grp' && !isDuel(d) && A().idleUpd && d.pl && d.pl[M.sid], k=(me && !elOut(d,M.sid) && members(d,me.t).length>1)?M.code+'_p'+me.t:'';
+  if(M.pgKey===k) return; pgOff(); M.pgKey=k; if(!k) return;
+  M.pgUn=T().watch(k, function(x){ M.pg=x; M.lastSnap=performance.now(); var d1=M.d; if(!M.on || !x || !d1 || d1.state!=='play' || x.k!==d1.ax || myTurn(d1)) return; try{ play(d1); }catch(e){} });
+}
+function pgOff(){ if(M.pgUn){ try{ M.pgUn(); }catch(e){} M.pgUn=null; } M.pg=null; M.pgKey=''; }
+function axOff(){ pgOff(); if(M.rdUn){ try{ M.rdUn(); }catch(e){} M.rdUn=null; } M.rdyX={}; }
+function pgOf(d,team){ var R=(d.tm&&d.tm[team])||{}, x=M.pg; if(!d.ax) return R.pg||null; return (x && x.k===d.ax && x.s===(R.step||0) && x.y===(R.try||0))?{s:x.s, n:x.n}:null; }
 function resync(){ if(!M.on || !M.code) return; M.lastSync=performance.now(); M.lastSnap=performance.now(); var c=M.code; if(M.unsub){ try{ M.unsub(); }catch(e){} } M.unsub=T().watch(c,onRoom); }
 window.addEventListener('online', function(){ resync(); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && performance.now()-(M.lastSync||0)>3000) resync(); });
@@ -2767,17 +2798,18 @@ function isPts(){ return A().metric==='pts'; }   /* resultado por PUNTOS (p. ej.
 function teamPts(d,t){ var H=(d.tm&&d.tm[t]&&d.tm[t].hits)||{}, k, s=0; for(k in H) s+=(H[k].pts||0); return s; }
 function modeTxt(d){ return (d.kind==='grp'?'Grupos':'Individual')+' · '+(A().modeTxt?A().modeTxt(d.cfg||{}):''); }
 /* ---------- la sala cambia ---------- */
-function onRoom(d){ M.lastSnap=performance.now(); try{ onRoom0(d); }catch(e){ try{ console.warn('multi',e); if(d && d.state==='end') view('end'); }catch(_){} } }
+function onRoom(d){ M.lastSnap=performance.now(); var sg=''; try{ sg=JSON.stringify(d); }catch(e){} if(sg!==M.sig){ M.sig=sg; M.chgAt=M.lastSnap; } try{ onRoom0(d); }catch(e){ try{ console.warn('multi',e); if(d && d.state==='end') view('end'); }catch(_){} } }
 function onRoom0(d){
   if(!M.on) return;
   M.d=d;
   if(!d){ detach(); view('menu'); msg('mxMenuMsg','La sala se ha cerrado.'); return; }
   if(M.role==='st' && !(d.st && d.st[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
   if(M.role==='pl' && !(d.pl && d.pl[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
-  if(d.state==='lobby'){ endTurn(); return lobby(d); }
+  if(d.state==='lobby'){ endTurn(); if(M.pgKey) pgOff(); return lobby(d); }
+  axTeam(d);
   if(d.state==='count'){
     if(M.lastRound!==d.round){ M.lastRound=d.round; M.cntAt=performance.now(); M.goRound=-1; endTurn(); M.idleKey=''; waitCd(); }
-    if(parts(d).indexOf(M.sid)>=0 && !(d.rdy && d.rdy[M.sid]===d.round) && (M.ackRound!==d.round || performance.now()-(M.ackAt||0)>1500)){ M.ackRound=d.round; M.ackAt=performance.now(); var ua={}; ua['rdy.'+M.sid]=d.round; T().up(M.code,ua).catch(function(){ M.ackRound=-1; }); }   /* confirmo que me ha llegado */
+    if(parts(d).indexOf(M.sid)>=0 && !acked(d) && (M.ackRound!==d.round || performance.now()-(M.ackAt||0)>1500)) sendAck(d);   /* confirmo que me ha llegado */
     if(d.go && M.goRound!==d.round){ M.goRound=d.round; countdown(); }
     if(M.role==='coach') goCheck(d);
     return play(d);
@@ -2839,11 +2871,11 @@ function start(){
       for(t=1;t<=d.nT;t++){ m=members(d,t); tm[t]=m.length?{step:0, active:m[Math.floor(Math.random()*m.length)], prev:'', out:false, fin:0, hits:{}, fail:{}}:{step:0, empty:true, out:true}; }
       var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
       var sc1=scNext(d);
-      us={state:'count', rdy:{}, go:0, set:sg, tr:(function(){ var o={}; o[rnd]=tm; return o; })(), tm:'__DEL__', round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played, sc:sc1}; if(E1) us.elim=E1; return us;
+      us={state:'count', rdy:{}, go:0, ax:axNew(), set:sg, tr:(function(){ var o={}; o[rnd]=tm; return o; })(), tm:'__DEL__', round:rnd, tPlay:0, win:0, end:{}, wins:wins, played:played, sc:sc1}; if(E1) us.elim=E1; return us;
     }
     var ss=stations(d); if(ss.length<2) return null;
     var si=A().newSet(d.cfg||{},'ind',ss); if(A().surprise) si.__w=surpW(d.cfg);
-    return {state:'count', rdy:{}, go:0, set:si, step:0, active:ss[Math.floor(Math.random()*ss.length)], prev:'', hits:{}, end:{}, round:rnd, tPlay:0, miss:0};
+    return {state:'count', rdy:{}, go:0, ax:axNew(), set:si, step:0, active:ss[Math.floor(Math.random()*ss.length)], prev:'', hits:{}, end:{}, round:rnd, tPlay:0, miss:0};
   }).then(function(ok){
     /* 10-dic: ya no se pasa a 'play' a los 3 s a ciegas: lo hace goCheck() cuando todos los moviles han confirmado */
   }).catch(function(e){ alert('No se pudo empezar: '+((e&&e.code)||(e&&e.message)||'error')); });
@@ -2856,7 +2888,7 @@ function parts(d){ if(!d) return []; if(d.kind!=='grp') return stations(d); if(i
 function goCheck(d){
   var code=M.code, rnd=d.round;
   if(d.go){ if(M.playRound!==rnd){ M.playRound=rnd; setTimeout(function(){ T().tx(code,function(r){ if(!r || r.state!=='count' || r.round!==rnd || !r.go) return null; return {state:'play', tPlay:'__TS__'}; }).catch(function(){ M.playRound=-1; }); }, 3000); } return; }
-  var ps=parts(d), all=ps.every(function(x){ return d.rdy && d.rdy[x]===rnd; });
+  var ps=parts(d), all=ps.every(function(x){ return (d.rdy && d.rdy[x]===rnd) || (d.ax && (M.rdyX||{})[x]===d.ax); });
   if(!all && performance.now()-(M.cntAt||0)<GO_MAX){ if(!M.goTo) M.goTo=setTimeout(function(){ M.goTo=0; if(M.d && M.d.state==='count' && M.d.round===rnd) goCheck(M.d); }, 1000); return; }
   if(M.goSent===rnd) return; M.goSent=rnd;
   T().tx(code,function(r){ return (r && r.state==='count' && r.round===rnd && !r.go)?{go:'__TS__'}:null; }).catch(function(){ M.goSent=-1; });
@@ -2882,9 +2914,9 @@ function ctxOf(d,step,team){ var o=ctxOf0(d,step,team); if(isDuel(d)){ var P0=(d
 function ctxOf0(d,step,team){ var nm={}, k; if(d.kind==='grp'){ for(k in (d.pl||{})) nm[k]=d.pl[k].ini||'?'; } else { for(k in (d.st||{})) nm[k]='E'+d.st[k].n; }
   return {kind:d.kind, cfg:d.cfg||{}, set:d.set||{}, step:step, total:total(d), sid:M.sid, n:(d.st&&d.st[M.sid])?d.st[M.sid].n:0, team:team||0, round:d.round,
     hits:(d.kind==='grp'?((d.tm&&d.tm[team]&&d.tm[team].hits)||{}):(d.hits||{})), names:nm,
-    act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), tries:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).try||0):0), miss:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).miss||0):(d.miss||0)), pg:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).pg||null):null)}; }
+    act:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).active||''):(d.active||'')), tries:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).try||0):0), miss:(d.kind==='grp'?((d.tm&&d.tm[team]||{}).miss||0):(d.miss||0)), pg:(d.kind==='grp'?pgOf(d,team):null)}; }
 /* 28-nov: el movil al que le toca puede publicar su PROGRESO dentro del turno (p. ej. cartas acertadas de la cadena) para que lo vean
-   sus companeros: window.mpProgress(n) -> tm.<equipo>.pg = {s: turno, n} (los demas lo reciben en idleUpd como ctx.pg) */
+   sus companeros: window.mpProgress(n) -> documento auxiliar <sala>_p<equipo> (21-dic; antes tm.<equipo>.pg) = {s: turno, n} (los demas lo reciben en idleUpd como ctx.pg) */
 /* 29-nov (Ball): FALLOS que no terminan a la primera, contados en toda la partida del equipo (Grupos) o del deportista (Individual):
    el movil al que le toca guarda el total con mpMiss(n) (tm.<equipo>.miss o miss) y los turnos siguientes lo reciben en ctx.miss */
 window.mpMiss=function(n){
@@ -2896,10 +2928,11 @@ window.mpMiss=function(n){
 };
 window.mpTurnOn=function(){ var P=q('mxPlay'); if(P) P.classList.add('on'); sndOn(); };
 window.mpProgress=function(n){
-  var d=M.d, me=d&&d.pl&&d.pl[M.sid]; if(!d || d.kind!=='grp' || !me) return;
+  var d=M.d, me=d&&d.pl&&d.pl[M.sid]; if(!d || d.kind!=='grp' || !me || isDuel(d) || members(d,me.t).length<2) return;   /* 21-dic: sin companeros que lo vean no se envia */
   var t=me.t, st=(d.tm[t]||{}).step, X0=d.tm[t]||{};
-  if(!isDuel(d)){ if(d.state!=='play' || X0.out || X0.active!==M.sid) return; var u0={}; u0[TP(d,t)+'pg']={s:st, n:n}; T().up(M.code,u0).catch(function(){}); return; }
-  T().tx(M.code,function(r){ if(!r || r.state!=='play') return null; var X=r.tm&&r.tm[t]; if(!X || X.out || X.active!==M.sid || X.step!==st) return null; var u={}; u[TP(r,t)+'pg']={s:st, n:n}; return u; }).catch(function(){});
+  if(d.state!=='play' || X0.out || X0.active!==M.sid) return;
+  if(d.ax){ T().mrg(M.code+'_p'+t,{k:d.ax, s:st||0, y:X0.try||0, n:n}).catch(function(){}); return; }
+  var u0={}; u0[TP(d,t)+'pg']={s:st, n:n}; T().up(M.code,u0).catch(function(){});
 };
 /* 28-nov (Roberto, 900): con MPA.fair el siguiente turno va a quien MENOS turnos lleva (al azar entre ellos, sin repetir seguido): en una vuelta
    juegan todos antes de que nadie repita; si hay mas jugadores que turnos, alguno se queda sin jugar */
@@ -3239,7 +3272,7 @@ function startDuel(d,rnd){
   var ps={}, ini={}, W=champ?{}:((d.dm||{}).w||{});   /* partido nuevo: los duelos del partido, a cero */
   P.forEach(function(p){ p.a.concat(p.b).forEach(function(s){ ps[s]={step:0, fin:0, hits:{}, try:0, fails:0}; ini[s]=(d.pl[s]||{}).ini||'?'; }); });
   var sg=A().newSet(d.cfg||{},'grp',[]); if(A().surprise) sg.__w=surpW(d.cfg);
-  return {state:'count', rdy:{}, go:0, set:sg, round:rnd, tPlay:0, win:0, end:{}, dm:{pairs:P, w:W, ini:ini}, ps:ps, dres:{}, sc:scNext(d)};
+  return {state:'count', rdy:{}, go:0, ax:axNew(), set:sg, round:rnd, tPlay:0, win:0, end:{}, dm:{pairs:P, w:W, ini:ini}, ps:ps, dres:{}, sc:scNext(d)};
 }
 function resultDuel(d0, mt, res){
   var sid=M.sid, step0=mt.step, me=(d0.ps||{})[sid]; if(M.busy || !me || (me.step||0)!==step0 || me.fin) return; M.busy=true;
