@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v90</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v91</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2135,14 +2135,27 @@ function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__
    un juego anterior no estropea el siguiente. Las transacciones que quedan (ultimo paso, fin) se reintentan si fallan. */
 function norm(d){ if(!d || !d.tr || d.round==null) return d; var o={}, k; for(k in d) o[k]=d[k]; o.tm=d.tr[d.round]||{}; return o; }
 function TP(r,t){ return 'tr.'+((r&&r.round)||0)+'.'+t+'.'; }
+/* 21-dic (Roberto: en Memory Test un equipo entero se quedaba trabado y al rato seguia). Un envio sin respuesta o una escucha dormida se quedan
+   en la MISMA conexion muerta hasta que el movil se da cuenta, y volver a pedir la sala no la despierta. track() apunta los envios sin confirmar
+   y netKick() corta y rehace la conexion: lo pendiente sale solo al volver. */
+var WR=[], KICK_WR=2500, KICK_RD=1200;
+function track(p){ var o={t:performance.now()}; WR.push(o); function z(){ var i=WR.indexOf(o); if(i>=0) WR.splice(i,1); } p.then(z,z); return p; }
+function netKick(){
+  var now=performance.now(); if(local() || M.kicking || navigator.onLine===false || now-(M.kickAt||-1e9)<(M.kickGap||4000)) return;
+  M.kicking=true; M.kickGap=(now-(M.kickAt||-1e9)<30000)?Math.min(20000,(M.kickGap||4000)*2):4000; M.kickAt=now; M.syncAt=0; WR.forEach(function(o){ o.t=now; });
+  fb().then(function(x){ return x.F.disableNetwork(x.db).then(function(){ return x.F.enableNetwork(x.db); }); }).then(function(){ M.kicking=false; }, function(){ M.kicking=false; });
+}
 var FBT={
   create:function(c,data){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ if(s.exists()) throw new Error('exists'); t.set(ref,prep(x.F,data)); }); }); }); },
   put:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ t.set(ref,prep(x.F,fn(s.exists()?norm(conv(s.data())):null))); }); }); }); },
-  watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), function(s){ f(s.exists()?norm(conv(s.data({serverTimestamps:'estimate'}))):null); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
+  watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; var sg=null; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), {includeMetadataChanges:true}, function(s){
+    var mem=s.metadata.fromCache, v=s.exists()?norm(conv(s.data({serverTimestamps:'estimate'}))):null, j; if(!mem) M.liveAt=performance.now();
+    if(!v && mem) return;   /* sin red aun no se sabe si la sala existe: no es 'cerrada' */
+    j=JSON.stringify(v); if(j===sg) return; sg=j; f(v); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
   tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?norm(conv(s.data())):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
   del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); },
-  mrg:function(c,v){ return fb().then(function(x){ return x.F.setDoc(x.F.doc(x.db,col(),c), prep(x.F,v), {merge:true}); }); },   /* documentos auxiliares: se crean solos; mezcla lo de cada movil */
-  up:function(c,u){ return fb().then(function(x){ return x.F.updateDoc(x.F.doc(x.db,col(),c), prep(x.F,u)); }); }   /* 3-dic: duelos, cada jugador solo escribe lo suyo */
+  mrg:function(c,v){ return fb().then(function(x){ return track(x.F.setDoc(x.F.doc(x.db,col(),c), prep(x.F,v), {merge:true})); }); },   /* documentos auxiliares: se crean solos; mezcla lo de cada movil */
+  up:function(c,u){ return fb().then(function(x){ return track(x.F.updateDoc(x.F.doc(x.db,col(),c), prep(x.F,u))); }); }   /* 3-dic: duelos, cada jugador solo escribe lo suyo */
 };
 var LOC=(function(){
   var subs={};
@@ -2687,7 +2700,7 @@ function waitGrp(code, t, ini){   /* sala cerrada: esperar a que el entrenador l
   view('wait');
   M.waitUn=T().watch('g'+code.slice(0,3), function(d){ if(d && d.kind==='grp' && d.open && M.view==='wait'){ waitOff(); joinGrp(code); } });
 }
-function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.lastSnap=M.chgAt=performance.now(); M.sig=''; M.unsub=T().watch(code,onRoom); axCoach(); if(!M.wdIv) M.wdIv=setInterval(wd,2000); }
+function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(M.unsub) M.unsub(); M.lastSnap=M.chgAt=performance.now(); M.sig=''; M.unsub=T().watch(code,onRoom); axCoach(); if(!M.wdIv) M.wdIv=setInterval(wd,500); }
 /* 10-dic (Roberto: con su wifi, cuando los demas habian terminado, algun movil seguia en el ejercicio sin que saliera nada). La escucha
    de la sala puede quedarse dormida sin dar error en datos moviles o wifis con filtros. VIGILANTE: si en juego pasan WD_PLAY ms sin
    recibir nada (WD_IDLE en la sala o resultados), o el movil vuelve a tener red o vuelve a la app, se vuelve a conectar a la sala y
@@ -2697,10 +2710,15 @@ function attach(code){ M.code=code; M.on=true; M.lastRound=-1; M.idleKey=''; if(
    largos, MPA con idleUpd, desde 10 s); en la sala o en resultados 20 s los 2 primeros minutos, 60 s hasta los 10 y despues 3 min. Un movil
    dormido se recupera tambien al tocar la pantalla, y con la pantalla apagada o en otra app no se gasta nada (al volver se conecta). */
 var WD_PLAY=5000, WD_IDLE=20000;
-function wdLim(d,now){ var q0=now-(M.chgAt||now); if(d && (d.state==='play' || d.state==='count')) return q0>40000?20000:((q0>15000 || A().idleUpd)?10000:WD_PLAY); return q0>600000?180000:(q0>120000?60000:WD_IDLE); }
+/* window.mpCalm(ms): el adaptador avisa de cuanto rato es normal que no llegue nada (p. ej. mientras se ensena la secuencia); pasado ese rato, los que
+   esperan miran a los 2 s de silencio (luego 5, 10 y 20), porque los toques del companero deberian estar llegando */
+window.mpCalm=function(ms){ M.calm=performance.now()+ms; };
+function wdLim(d,now){ var q0=now-(M.chgAt||now); if(d && d.state==='play' && M.calm && !M.turnKey){ var c0=now-M.calm; return c0<0?1e9:(c0<8000?2000:(c0<20000?5000:(c0<45000?10000:20000))); } if(d && (d.state==='play' || d.state==='count')) return q0>40000?20000:((q0>15000 || A().idleUpd)?10000:WD_PLAY); return q0>600000?180000:(q0>120000?60000:WD_IDLE); }
 function wd(){ if(!M.on || !M.code || document.hidden) return; var d=M.d, now=performance.now();
   if(d && d.state==='count' && !d.go && parts(d).indexOf(M.sid)>=0 && !acked(d) && now-(M.ackAt||0)>1500) sendAck(d);   /* confirmacion perdida: otra vez */
-  if(now-(M.lastSnap||now)>=wdLim(d,now) && now-(M.lastSync||0)>=WD_PLAY) resync(); }
+  if(WR.length && now-WR[0].t>KICK_WR) netKick();   /* un envio lleva demasiado sin confirmar */
+  if(M.syncAt && (M.liveAt||0)>=M.syncAt) M.syncAt=0; if(M.syncAt && now-M.syncAt>KICK_RD) netKick();   /* he vuelto a pedir la sala y no contesta */
+  if(now-Math.max(M.lastSnap||now, (M.calm && !M.turnKey)?Math.min(now,M.calm):0)>=wdLim(d,now) && now-(M.lastSync||0)>=(M.calm?2000:WD_PLAY)) resync(); }
 document.addEventListener('pointerdown', function(){ var d=M.d, n=performance.now(); if(M.on && M.code && !(d && d.state==='play') && n-(M.lastSnap||n)>WD_IDLE && n-(M.lastSync||0)>WD_IDLE) resync(); }, {passive:true, capture:true});
 /* ---------- documentos auxiliares (21-dic): lo que solo interesa a algunos moviles no va en la sala, que la leen todos ----------
    d.ax = marca distinta en cada juego (la pone start(); una sala empezada con una version anterior no la lleva y todo va por la sala, como antes).
@@ -2725,7 +2743,7 @@ function axTeam(d){   /* escucha el progreso de mi equipo (solo si la app lo ens
 function pgOff(){ if(M.pgUn){ try{ M.pgUn(); }catch(e){} M.pgUn=null; } M.pg=null; M.pgKey=''; }
 function axOff(){ pgOff(); if(M.rdUn){ try{ M.rdUn(); }catch(e){} M.rdUn=null; } M.rdyX={}; }
 function pgOf(d,team){ var R=(d.tm&&d.tm[team])||{}, x=M.pg; if(!d.ax) return R.pg||null; return (x && x.k===d.ax && x.s===(R.step||0) && x.y===(R.try||0))?{s:x.s, n:x.n}:null; }
-function resync(){ if(!M.on || !M.code) return; M.lastSync=performance.now(); M.lastSnap=performance.now(); var c=M.code; if(M.unsub){ try{ M.unsub(); }catch(e){} } M.unsub=T().watch(c,onRoom); }
+function resync(){ if(!M.on || !M.code) return; M.lastSync=performance.now(); M.lastSnap=performance.now(); if(!local()) M.syncAt=M.lastSync; var c=M.code; if(M.unsub){ try{ M.unsub(); }catch(e){} } M.unsub=T().watch(c,onRoom); }
 window.addEventListener('online', function(){ resync(); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && performance.now()-(M.lastSync||0)>3000) resync(); });
 /* ---------- ayudas ---------- */
@@ -2815,6 +2833,7 @@ function onRoom0(d){
   if(!d){ detach(); view('menu'); msg('mxMenuMsg','La sala se ha cerrado.'); return; }
   if(M.role==='st' && !(d.st && d.st[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
   if(M.role==='pl' && !(d.pl && d.pl[M.sid])){ detach(); view('menu'); msg('mxMenuMsg','Ya no estás en la sala.'); return; }
+  if(d.state!=='play') M.calm=0;
   if(d.state==='lobby'){ endTurn(); if(M.pgKey) pgOff(); return lobby(d); }
   axTeam(d);
   if(d.state==='count'){
@@ -2936,12 +2955,21 @@ window.mpMiss=function(n){
     if(r.kind==='grp'){ var X=r.tm&&r.tm[t]; if(!X || X.out || X.active!==M.sid) return null; u[TP(r,t)+'miss']=Math.max(X.miss||0,n); return u; }
     if(r.active!==M.sid) return null; u.miss=Math.max(r.miss||0,n); return u; }).catch(function(){});
 };
+/* 21-dic: el progreso es un adorno y no puede hacer cola delante del RESULTADO del turno (los envios de un movil salen de uno en uno). Como mucho uno
+   en camino, separados PG_GAP ms, siempre el ultimo valor; si el turno ha terminado, el que esperaba no se manda */
+var PG_GAP=400, PQ={v:null, key:'', busy:false, to:0, at:-1e9};
+function pgQueue(c,v){ PQ.v=v; PQ.c=c; PQ.key=M.turnKey; pgFlush(); }
+function pgFlush(){
+  if(PQ.busy || PQ.to || !PQ.v) return; var w=PQ.at+PG_GAP-performance.now(); if(w>0){ PQ.to=setTimeout(function(){ PQ.to=0; pgFlush(); }, w); return; }
+  var v=PQ.v; PQ.v=null; if(!M.turnKey || PQ.key!==M.turnKey || M.busy) return;
+  function z(){ PQ.busy=false; pgFlush(); } PQ.busy=true; PQ.at=performance.now(); T().mrg(PQ.c,v).then(z,z);
+}
 window.mpTurnOn=function(){ var P=q('mxPlay'); if(P) P.classList.add('on'); sndOn(); };
 window.mpProgress=function(n){
   var d=M.d, me=d&&d.pl&&d.pl[M.sid]; if(!d || d.kind!=='grp' || !me || isDuel(d) || members(d,me.t).length<2) return;   /* 21-dic: sin companeros que lo vean no se envia */
   var t=me.t, st=(d.tm[t]||{}).step, X0=d.tm[t]||{};
   if(d.state!=='play' || X0.out || X0.active!==M.sid) return;
-  if(d.ax){ T().mrg(M.code+'_p'+t,{k:d.ax, s:st||0, y:X0.try||0, n:n}).catch(function(){}); return; }
+  if(d.ax){ pgQueue(M.code+'_p'+t,{k:d.ax, s:st||0, y:X0.try||0, n:n}); return; }
   var u0={}; u0[TP(d,t)+'pg']={s:st, n:n}; T().up(M.code,u0).catch(function(){});
 };
 /* 28-nov (Roberto, 900): con MPA.fair el siguiente turno va a quien MENOS turnos lleva (al azar entre ellos, sin repetir seguido): en una vuelta
