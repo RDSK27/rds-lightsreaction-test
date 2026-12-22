@@ -442,7 +442,7 @@ if('serviceWorker' in navigator){
           <button class="start-btn rank-btn" ontouchend="event.stopPropagation();" onclick="showRanking()" aria-label="Ranking"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 13.5v7.5M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></button>
         </div>
       </div>
-  <div class="app-ver" style="margin-top:6px;padding-top:0;">v91</div>
+  <div class="app-ver" style="margin-top:6px;padding-top:0;">v92</div>
   <div id="user-name-bar" style="margin-top:8px;">
     <div style="display:flex;width:200px;gap:0;margin:0 auto;">
       <input id="user-ini-input" type="text" maxlength="3" placeholder="INI"
@@ -2069,7 +2069,7 @@ window.fbLoad=async function(mode,stim,total){
 /* ================= RDS MULTI · NUCLEO COMUN (v1, 2026-11-27) =================
    Modo MULTI de la suite (varios moviles en un mismo ejercicio), comun a todas las apps. Bloque AUTONOMO: no depende del HTML,
    las pantallas ni el Firebase de la app. Crea su propia capa a pantalla completa (#mpx), sus estilos y su conexion a Firestore
-   (import dinamico del SDK y app Firebase propia 'rds-multi' con la configuracion de la suite). Cada app solo define window.MPA (el
+   (import dinamico del SDK y app Firebase propia 'rds-multi'; desde el 21-dic-2026 en Realtime Database). Cada app solo define window.MPA (el
    ADAPTADOR: que se ve y que es acierto/fallo en un turno) y llama a mpEnter() desde su boton MULTI.
    Decidido por Roberto (24-27 nov): la sala la crea el ENTRENADOR. Dos modalidades:
    - INDIVIDUAL: un deportista y varios moviles ("estaciones"); el turno salta de una estacion a otra al azar (nunca la misma dos veces
@@ -2110,30 +2110,40 @@ function local(){ return /[?&]multi=local\b/.test(location.search); }
 function col(){ return 'rooms_'+(A().id||'app'); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function sidGet(){ var s=''; try{ s=sessionStorage.getItem('rds_mp_sid')||''; }catch(e){} if(!s){ s='s'+Math.random().toString(36).slice(2,8); try{ sessionStorage.setItem('rds_mp_sid',s); }catch(e){} } return s; }
-/* ---------- transporte: Firestore (app Firebase propia) o local (pruebas) ---------- */
+/* ---------- transporte: Firebase REALTIME DATABASE (app Firebase propia) o local (pruebas) ----------
+   21-dic-2026 (Roberto: "No se pudo empezar: resource-exhausted", y no quiere plan de pago). En Firestore cada turno costaba 1 lectura por movil y el cupo
+   gratis (50.000/dia) se acababa con unas decenas de juegos. Las SALAS pasan a Realtime Database: gratis, sin cobro por lectura (limites: 100 moviles a la
+   vez, 10 GB de descarga al mes). Los rankings siguen en Firestore. Salas: rooms/<app>/<codigo>; auxiliares: side/<app>/<codigo>_r | _p<equipo>.
+   Reglas: _parches-inc/rtdb-reglas.json (una sala solo existe si tiene 'state': un envio que llega tarde no resucita una sala borrada). */
+var DB_URL='https://rds-reaction-test-default-rtdb.europe-west1.firebasedatabase.app';
 var fbP=null;
 function fb(){
-  if(!fbP) fbP=Promise.all([import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-app.js'), import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-firestore.js')]).then(function(r){
+  if(!fbP) fbP=Promise.all([import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-app.js'), import('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-database.js')]).then(function(r){
     var App=r[0], F=r[1], app; try{ app=App.getApp('rds-multi'); }catch(e){ app=App.initializeApp(FB_CFG,'rds-multi'); }
-    return {F:F, db:F.getFirestore(app)};
-  });
+    return {F:F, db:F.getDatabase(app,DB_URL)};
+  }).catch(function(e){ fbP=null; throw e; });   /* sin red al cargar: se podra reintentar */
   return fbP;
 }
-/* 29-nov (Roberto: "Perception 2 no deja empezar: invalid-argument"): Firestore NO admite listas dentro de listas (p. ej. una rejilla por
-   turno) ni valores undefined. prep() guarda una lista que contiene listas como {__na: largo, i0, i1...} y quita los undefined; conv() la
-   vuelve a convertir en lista al leer. En local (?multi=local, JSON) no pasaba nada: por eso las pruebas no lo vieron. */
-function conv(v){ if(v && typeof v.toMillis==='function') return v.toMillis(); if(Array.isArray(v)) return v.map(conv);
-  if(v && typeof v==='object'){ var o={}, k, i; if(typeof v.__na==='number'){ var a=[]; for(i=0;i<v.__na;i++) a.push(conv(v['i'+i])); return a; } for(k in v) o[k]=conv(v[k]); return o; } return v; }
-function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v==='__DEL__') return F.deleteField();
-  if(Array.isArray(v)){ var m=v.map(function(x){ return x===undefined?null:prep(F,x); }), i;
-    if(v.some(Array.isArray)){ var w={__na:m.length}; for(i=0;i<m.length;i++) w['i'+i]=m[i]; return w; } return m; }
-  if(v && typeof v==='object'){ var o={}, k; for(k in v) if(v[k]!==undefined) o[k]=prep(F,v[k]); return o; } return v; }
+/* Realtime Database borra los null y los objetos vacios, y convierte en lista los objetos con claves 1,2,3... prep() lo evita y conv() lo deshace:
+   lista -> {__na: largo, i0, i1...}; {} -> {__e:1}; null -> '__NULL__'; clave numerica -> ~clave. Los undefined se quitan. */
+function ek(k){ return /^\d+$/.test(k)?'~'+k:k; }
+function conv(v){ if(v==='__NULL__') return null; if(!v || typeof v!=='object') return v; var o={}, k, i;
+  if(typeof v.__na==='number'){ var a=[]; for(i=0;i<v.__na;i++) a.push(conv(v['i'+i])); return a; }
+  for(k in v) if(k!=='__e') o[/^~\d+$/.test(k)?k.slice(1):k]=conv(v[k]); return o; }
+function prep(F,v){ if(v==='__TS__') return F.serverTimestamp(); if(v===null) return '__NULL__'; if(!v || typeof v!=='object') return v; var o={}, k, n=0, i;
+  if(Array.isArray(v)){ o.__na=v.length; for(i=0;i<v.length;i++) o['i'+i]=v[i]===undefined?'__NULL__':prep(F,v[i]); return o; }
+  for(k in v) if(v[k]!==undefined && v[k]!=='__DEL__'){ o[ek(k)]=prep(F,v[k]); n++; } if(!n) o.__e=1; return o; }
+/* {'tr.5.1.step':3} -> {'tr/~5/~1/step':3} (null = borrar) */
+function paths(F,u){ var o={}, k; for(k in u) if(u[k]!==undefined) o[k.split('.').map(ek).join('/')]=u[k]==='__DEL__'?null:prep(F,u[k]); return o; }
+function flat(v,pre,o){ for(var k in v){ if(v[k] && typeof v[k]==='object' && !Array.isArray(v[k])) flat(v[k],pre+k+'.',o); else o[pre+k]=v[k]; } return o; }
+function setIn(d,u){ var k, p, o, i; for(k in u){ if(u[k]===undefined) continue; p=k.split('.'); o=d; for(i=0;i<p.length-1;i++){ if(!o[p[i]]||typeof o[p[i]]!=='object') o[p[i]]={}; o=o[p[i]]; } if(u[k]==='__DEL__') delete o[p[p.length-1]]; else o[p[p.length-1]]=u[k]; } return d; }
 /* 3-dic (Roberto: con 3 grupos "pulsaban el rojo y no pasaba nada", pantallas en negro al acabar): cada paso de cada equipo se
    guardaba con una TRANSACCION sobre la misma sala; con varios equipos a la vez chocaban, Firestore las reintentaba y al final las daba
    por fallidas y el turno se quedaba colgado. Ahora el paso normal se guarda con un update simple (cada equipo solo toca lo suyo) y el
    estado de los equipos va por juego: tr.<juego>.<equipo> (d.tm se rellena al leer con norm()). Asi una escritura que llega tarde de
    un juego anterior no estropea el siguiente. Las transacciones que quedan (ultimo paso, fin) se reintentan si fallan. */
-function norm(d){ if(!d || !d.tr || d.round==null) return d; var o={}, k; for(k in d) o[k]=d[k]; o.tm=d.tr[d.round]||{}; return o; }
+function norm(d){ if(d && d.kind==='grp' && !d.pl) d.pl={}; if(d && d.kind==='ind' && !d.st) d.st={};   /* sala sin nadie: la base borra los objetos vacios */
+  if(!d || !d.tr || d.round==null) return d; var o={}, k; for(k in d) o[k]=d[k]; o.tm=d.tr[d.round]||{}; return o; }
 function TP(r,t){ return 'tr.'+((r&&r.round)||0)+'.'+t+'.'; }
 /* 21-dic (Roberto: en Memory Test un equipo entero se quedaba trabado y al rato seguia). Un envio sin respuesta o una escucha dormida se quedan
    en la MISMA conexion muerta hasta que el movil se da cuenta, y volver a pedir la sala no la despierta. track() apunta los envios sin confirmar
@@ -2143,19 +2153,24 @@ function track(p){ var o={t:performance.now()}; WR.push(o); function z(){ var i=
 function netKick(){
   var now=performance.now(); if(local() || M.kicking || navigator.onLine===false || now-(M.kickAt||-1e9)<(M.kickGap||4000)) return;
   M.kicking=true; M.kickGap=(now-(M.kickAt||-1e9)<30000)?Math.min(20000,(M.kickGap||4000)*2):4000; M.kickAt=now; M.syncAt=0; WR.forEach(function(o){ o.t=now; });
-  fb().then(function(x){ return x.F.disableNetwork(x.db).then(function(){ return x.F.enableNetwork(x.db); }); }).then(function(){ M.kicking=false; }, function(){ M.kicking=false; });
+  fb().then(function(x){ x.F.goOffline(x.db); setTimeout(function(){ x.F.goOnline(x.db); M.kicking=false; }, 50); }, function(){ M.kicking=false; });
 }
+function rfc(x,c){ return x.F.ref(x.db,(c.indexOf('_')>=0?'side/':'rooms/')+(A().id||'app')+'/'+c); }
+/* transaccion: fn recibe la sala (o null) y devuelve la sala nueva, o undefined para no tocar nada. La primera pasada puede venir con null aunque la sala
+   exista (aun no esta en el movil): se deja seguir y el servidor la repite con lo real */
+function trans(c,fn){ return fb().then(function(x){ var er=null;
+  function run(cur){ er=null; try{ return fn(cur==null?null:conv(cur)); }catch(e){ er=e; return undefined; } }
+  return x.F.runTransaction(rfc(x,c), function(cur){ if(cur==null){ var t=run(null); return (t===undefined||er)?null:prep(x.F,t); } var v=run(cur); return v===undefined?undefined:prep(x.F,v); }, {applyLocally:false})
+    .then(function(r){ if(r.committed && !r.snapshot.exists()) run(null); if(er) throw er; return r.committed && r.snapshot.exists(); }); }); }
 var FBT={
-  create:function(c,data){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ if(s.exists()) throw new Error('exists'); t.set(ref,prep(x.F,data)); }); }); }); },
-  put:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ t.set(ref,prep(x.F,fn(s.exists()?norm(conv(s.data())):null))); }); }); }); },
-  watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; var sg=null; un=x.F.onSnapshot(x.F.doc(x.db,col(),c), {includeMetadataChanges:true}, function(s){
-    var mem=s.metadata.fromCache, v=s.exists()?norm(conv(s.data({serverTimestamps:'estimate'}))):null, j; if(!mem) M.liveAt=performance.now();
-    if(!v && mem) return;   /* sin red aun no se sabe si la sala existe: no es 'cerrada' */
-    j=JSON.stringify(v); if(j===sg) return; sg=j; f(v); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }); return function(){ stop=true; if(un) un(); }; },
-  tx:function(c,fn){ return fb().then(function(x){ var ref=x.F.doc(x.db,col(),c); return x.F.runTransaction(x.db,function(t){ return t.get(ref).then(function(s){ var u=fn(s.exists()?norm(conv(s.data())):null); if(!u) return false; t.update(ref,prep(x.F,u)); return true; }); }); }); },
-  del:function(c){ return fb().then(function(x){ return x.F.deleteDoc(x.F.doc(x.db,col(),c)); }); },
-  mrg:function(c,v){ return fb().then(function(x){ return track(x.F.setDoc(x.F.doc(x.db,col(),c), prep(x.F,v), {merge:true})); }); },   /* documentos auxiliares: se crean solos; mezcla lo de cada movil */
-  up:function(c,u){ return fb().then(function(x){ return track(x.F.updateDoc(x.F.doc(x.db,col(),c), prep(x.F,u))); }); }   /* 3-dic: duelos, cada jugador solo escribe lo suyo */
+  create:function(c,data){ return trans(c,function(r){ if(r) throw new Error('exists'); return data; }); },
+  put:function(c,fn){ return trans(c,function(r){ return fn(norm(r)); }); },
+  watch:function(c,f){ var un=null, stop=false; fb().then(function(x){ if(stop) return; var sg=null; un=x.F.onValue(rfc(x,c), function(s){
+    var v=s.exists()?norm(conv(s.val())):null, j=JSON.stringify(v); M.liveAt=performance.now(); if(j===sg) return; sg=j; f(v); }, function(e){ try{ console.warn('multi',e&&e.code); }catch(_){} }); }).catch(function(){}); return function(){ stop=true; if(un) un(); }; },
+  tx:function(c,fn){ return trans(c,function(r){ var u=fn(norm(r)); return (u && r)?setIn(r,u):undefined; }); },
+  del:function(c){ return fb().then(function(x){ return x.F.remove(rfc(x,c)); }); },
+  mrg:function(c,v){ return fb().then(function(x){ return track(x.F.update(rfc(x,c), paths(x.F,flat(v,'',{})))); }); },   /* documentos auxiliares: se crean solos; mezcla lo de cada movil */
+  up:function(c,u){ return fb().then(function(x){ return track(x.F.update(rfc(x,c), paths(x.F,u))); }); }   /* 3-dic: cada equipo (o jugador, en duelos) solo escribe lo suyo */
 };
 var LOC=(function(){
   var subs={};
@@ -3091,6 +3106,7 @@ function result(d0, mt, team, res){
     var p0=TP(d0,team), u0={}, m0=members(d0,team), o0;
     u0[p0+'step']=step0+1; u0[p0+'prev']=sid; if(res.miss!=null) u0[p0+'miss']=Math.max(R0.miss||0,res.miss);
     u0[p0+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)};
+    if(res.ko){ u0[p0+'fails']=(R0.fails||0)+res.ko; u0[p0+'pf.'+sid]=((R0.pf||{})[sid]||0)+res.ko; }   /* fallos dentro de un turno que se ha completado (Squares) */
     if(step0+1>=tot0) u0[p0+'fin']='__TS__';   /* ha terminado: hora de llegada del servidor */
     else if(A().fair || isElim(d0)) u0[p0+'active']=nextFair(m0, R0.hits, sid);
     else { o0=(A().surprise && m0.length===2)?m0:m0.filter(function(x){ return x!==sid; }); if(!o0.length) o0=m0; u0[p0+'active']=o0[Math.floor(Math.random()*o0.length)]; }
@@ -3317,7 +3333,7 @@ function startDuel(d,rnd){
 function resultDuel(d0, mt, res){
   var sid=M.sid, step0=mt.step, me=(d0.ps||{})[sid]; if(M.busy || !me || (me.step||0)!==step0 || me.fin) return; M.busy=true;
   var u={}, p='ps.'+sid+'.';
-  if(res.ok){ u[p+'step']=step0+1; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)}; if(step0+1>=total(d0)) u[p+'fin']='__TS__'; }
+  if(res.ok){ u[p+'step']=step0+1; u[p+'hits.'+(step0+1)]={s:sid, at:'__TS__', rt:(res.rt==null?null:Math.round(res.rt)), pts:(res.pts==null?null:res.pts), x:(res.x==null?null:res.x)}; if(res.ko) u[p+'fails']=(me.fails||0)+res.ko; if(step0+1>=total(d0)) u[p+'fin']='__TS__'; }
   else { sndFail(); u[p+'try']=(me.try||0)+1; u[p+'fails']=(me.fails||0)+1; u[p+'fail']={msg:res.msg||'Fallo', at:'__TS__'}; }
   T().up(M.code,u).catch(function(){ M.busy=false; });
 }
@@ -3362,6 +3378,23 @@ function playDuel(d){
   var c2=ctxOf(d,mine.step||0,me.t); c2.fin=!!mine.fin || !!w; c2.out=!!w && w!==mi.side; c2.playing=playing;
   if(M.idleKey!==ik){ M.idleKey=ik; try{ A().idle(stage,c2); }catch(e){ console.warn(e); } }
 }
+/* 21-dic-2026 (Roberto): en 1 contra 1, al terminar cada juego se sortean los duelos del siguiente (se ven con los resultados).
+   Se intenta que ninguna pareja se repita; si no se puede (pocos jugadores), la que menos repita. */
+function dDraw(r){
+  var old={}, best=null, bn=1e9, tr, o, P, n;
+  (((r.dm||{}).pairs)||[]).forEach(function(p){ old[dKey(p)]=1; });
+  function mix(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
+  for(tr=0;tr<40 && bn>0;tr++){
+    o={1:mix(dOrder(r,1)), 2:mix(dOrder(r,2))}; P=mkPairs({pl:r.pl, nT:r.nT, ord:o, kind:r.kind});
+    n=P.filter(function(p){ return old[dKey(p)]; }).length; if(n<bn){ bn=n; best=o; } }
+  return best||{1:dOrder(r,1), 2:dOrder(r,2)};
+}
+function dList(d,P,tit){
+  var h='<div class="mx-card mx-duels"><div class="mx-lbl">'+tit+'</div>';
+  P.forEach(function(p,k){ var mine=p.a.indexOf(M.sid)>=0 || p.b.indexOf(M.sid)>=0;
+    h+='<div class="mx-du'+(mine?' me':'')+'"><span class="mx-dn">'+(k+1)+'</span><span style="color:'+TEAMS[1].k+'">'+dNames(d,p.a)+'</span><i>vs</i><span style="color:'+TEAMS[2].k+'">'+dNames(d,p.b)+'</span></div>'; });
+  return h+'</div>';
+}
 function duelCheck(d){   /* movil del entrenador: cuando el juego esta decidido, lo cierra y apunta los duelos */
   if(M.role!=='coach' || M.dEnd===d.round || !dRes(d).win) return;
   M.dEnd=d.round;
@@ -3371,7 +3404,7 @@ function duelCheck(d){   /* movil del entrenador: cuando el juego esta decidido,
     var D=JSON.parse(JSON.stringify(r.dm||{})); D.w=D.w||{};
     dActList(r).forEach(function(p){ var k=dKey(p), o=D.w[k]||(D.w[k]={a:0,b:0}); o[R.res[p.k]]++; });
     function sl(v){ return v?{s:v.s||'', fin:v.fin||0, pts:v.pts||0}:null; }
-    return {state:'end', dm:D, dres:{res:R.res, na:R.na, nb:R.nb, tie:R.tie, sa:sl(R.sa), sb:sl(R.sb), w:R.win}, end:{r:'duel', at:'__TS__'}, win:R.win==='a'?1:2};
+    return {state:'end', dm:D, ord:dDraw(r), dres:{res:R.res, na:R.na, nb:R.nb, tie:R.tie, sa:sl(R.sa), sb:sl(R.sb), w:R.win}, end:{r:'duel', at:'__TS__'}, win:R.win==='a'?1:2};
   }).then(function(ok){ if(!ok) M.dEnd=-1; }).catch(function(){ M.dEnd=-1; });
 }
 function bnHtml(d,sub,bd){   /* cartel del ganador (el mismo en carrera, duelos y eliminacion) */
@@ -3397,7 +3430,8 @@ function endDuel(d){
   q('mxEndT').textContent=tit;
   q('mxEndS').innerHTML='<div class="mq-md">'+'1 contra 1 &middot; '+esc(modeTxt(d).replace(/^Grupos · /,''))+'</div>'+(mw?'<div class="dz-lg">'+(mw===mine.side?'Has ganado tu duelo':'Has perdido tu duelo')+'</div>':'')+dzHtml(d,R,false);
   q('mxEndTab').innerHTML=''; q('mxEndNet').textContent='';
-  q('mxTally').innerHTML=mBoard(d)+(coach?'<div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dlobby">Volver a la sala</button></div></div>':'');
+  var NP=stop?[]:mkPairs(d), nx=NP.length && (dOrder(d,1).length>1 || dOrder(d,2).length>1);
+  q('mxTally').innerHTML=mBoard(d)+(nx?dList(d,NP,v.champ?'Duelos del próximo partido (sorteo)':'Próximos duelos (sorteo)'):'')+(coach?'<div class="mx-rbrow"><div class="mx-rb"><button type="button" class="blk" data-a="dlobby">Volver a la sala</button></div></div>':'');
   q('mxAgainW').style.display=coach?'':'none'; q('mxZeroE').style.display=coach?'':'none';
   view('end'); endFit();
 }
@@ -3426,7 +3460,7 @@ function elWorst(d,t){
     if(isPts()){ if(a.c){ v=-a.p/a.c; tx=Math.round(a.p/a.c)+' puntos por turno'; } }
     else {
       if(a.k) v=a.rt/a.k;
-      if(R.active===s && !R.fin && e.at && d.tPlay){ pr=(H[R.step]&&H[R.step].at)||d.tPlay; pe=e.at-pr-(A().surprise?4000:500)   /* sorpresa: descontada la espera al azar */; if(v==null?pe>1000:pe>v) v=(a.rt+pe)/(a.k+1); }
+      if(!A().perTap && R.active===s && !R.fin && e.at && d.tPlay){   /* perTap: rt = media por toque, no se compara con lo que lleva de turno */ pr=(H[R.step]&&H[R.step].at)||d.tPlay; pe=e.at-pr-(A().surprise?4000:500)   /* sorpresa: descontada la espera al azar */; if(v==null?pe>1000:pe>v) v=(a.rt+pe)/(a.k+1); }
       if(v!=null) tx='media '+fmt(v);
     }
     if(v==null && a.f) v=isPts()?0:Infinity;

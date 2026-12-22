@@ -1,5 +1,5 @@
 /* RDS Lights Speed Test - Service Worker */
-var CACHE = 'lst-v91';
+var CACHE = 'lst-v92';
 var ASSETS = [
   './',
   './index.html',
